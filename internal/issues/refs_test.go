@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/malikbenkirane/mdsick/internal/issues"
-	"github.com/malikbenkirane/mdsick/internal/markdown"
+	"github.com/malikbenkirane/mdsic/internal/issues"
+	"github.com/malikbenkirane/mdsic/internal/markdown"
 	"github.com/yuin/goldmark/text"
 )
 

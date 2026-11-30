@@ -7,9 +7,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/malikbenkirane/mdsick/internal/issues"
-	"github.com/malikbenkirane/mdsick/internal/markdown"
-	"github.com/malikbenkirane/mdsick/internal/workspace"
+	"github.com/malikbenkirane/mdsic/internal/issues"
+	"github.com/malikbenkirane/mdsic/internal/markdown"
+	"github.com/malikbenkirane/mdsic/internal/workspace"
 	"github.com/spf13/cobra"
 	"github.com/yuin/goldmark/text"
 )
@@ -103,7 +103,7 @@ func defaultTitle(rootPath string) string {
 
 func main() {
 	cmd := &cobra.Command{
-		Use:  "mdsick-issues [Title]",
+		Use:  "mdsic-issues [Title]",
 		Long: "Render docs/issues and docs/issues/closed into one GitHub-styled landing page with flat per-issue pages.",
 		Args: cobra.ArbitraryArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {

@@ -9,14 +9,14 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/malikbenkirane/mdsick/internal/issues"
-	"github.com/malikbenkirane/mdsick/internal/workspace"
+	"github.com/malikbenkirane/mdsic/internal/issues"
+	"github.com/malikbenkirane/mdsic/internal/workspace"
 )
 
 // writeIssuesIndex renders the single landing page: two fixed sections
 // (Open Issues, Closed Issues), reverse-natural-ordered entries, then a
 // plain markdown-heading warnings block. Styling stays inside the
-// markdown-body shell used by every mdsick page.
+// markdown-body shell used by every mdsic page.
 func writeIssuesIndex(title string, open, closed []issues.Row, warns []issues.Warning) (err error) {
 	f, err := os.Create("index.html")
 	if err != nil {

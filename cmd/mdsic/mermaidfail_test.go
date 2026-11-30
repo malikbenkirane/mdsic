@@ -39,7 +39,7 @@ printf '<svg xmlns="x"/>\n'
 	}
 	defer func() { _ = f.Close() }()
 
-	bin := filepath.Join(t.TempDir(), "mdsick")
+	bin := filepath.Join(t.TempDir(), "mdsic")
 	if out, err := exec.Command("go", "build", "-o", bin, ".").CombinedOutput(); err != nil {
 		t.Fatalf("build: %v\n%s", err, out)
 	}

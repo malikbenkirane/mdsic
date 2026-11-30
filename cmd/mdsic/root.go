@@ -14,9 +14,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/malikbenkirane/mdsick/internal/markdown"
-	"github.com/malikbenkirane/mdsick/internal/natural"
-	"github.com/malikbenkirane/mdsick/internal/workspace"
+	"github.com/malikbenkirane/mdsic/internal/markdown"
+	"github.com/malikbenkirane/mdsic/internal/natural"
+	"github.com/malikbenkirane/mdsic/internal/workspace"
 	"github.com/yuin/goldmark/text"
 )
 
@@ -83,7 +83,7 @@ func runDir() error {
 		return err
 	}
 	if len(files) == 0 {
-		fmt.Fprintln(os.Stderr, "mdsick: no markdown files in current directory")
+		fmt.Fprintln(os.Stderr, "mdsic: no markdown files in current directory")
 		return nil
 	}
 
@@ -149,14 +149,14 @@ func checkMmdc(source []byte) error {
 		return nil
 	}
 	if _, err := exec.LookPath("mmdc"); err != nil {
-		return fmt.Errorf("mdsick: mmdc not found on PATH; mermaid blocks require it")
+		return fmt.Errorf("mdsic: mmdc not found on PATH; mermaid blocks require it")
 	}
 	return nil
 }
 
 func checkMmdcBatch() error {
 	if _, err := exec.LookPath("mmdc"); err != nil {
-		return fmt.Errorf("mdsick: mmdc not found on PATH; directory markdown may contain mermaid blocks that require it")
+		return fmt.Errorf("mdsic: mmdc not found on PATH; directory markdown may contain mermaid blocks that require it")
 	}
 	return nil
 }

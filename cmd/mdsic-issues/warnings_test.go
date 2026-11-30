@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/malikbenkirane/mdsick/internal/issues"
+	"github.com/malikbenkirane/mdsic/internal/issues"
 )
 
 func TestFoldWarnings(t *testing.T) {

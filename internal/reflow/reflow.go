@@ -1,5 +1,5 @@
 // Package reflow unwraps hard-wrapped markdown prose so `cat doc.md | \
-// mdsick-reflow | pbcopy` pastes into GitHub without wrap artifacts.
+// mdsic-reflow | pbcopy` pastes into GitHub without wrap artifacts.
 package reflow
 
 import (

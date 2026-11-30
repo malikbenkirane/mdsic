@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/malikbenkirane/mdsick/internal/reflow"
+	"github.com/malikbenkirane/mdsic/internal/reflow"
 )
 
 // errReader fails on the first Read, exercising Reflow's error path.
