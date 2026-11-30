@@ -2,10 +2,10 @@
 
 ## What this is
 
-`mdsick` is a pair of Go CLIs that render Markdown to GitHub-styled HTML and open it in the browser.
+`mdsic` is a pair of Go CLIs that render Markdown to GitHub-styled HTML and open it in the browser.
 
-- `cmd/mdsick` — main viewer. With piped/redirected stdin it renders the document to `rendered.html`; with a terminal on stdin it batch-renders every `*.md` in the cwd into a fresh temp dir (one `<base>.html` per file plus an `index.html`), leaving the directory untouched.
-- `cmd/mdsick-issues` — cobra-based tool that renders `docs/issues/` and `docs/issues/closed/` into flat per-issue pages (`NN.html`) plus a landing page with Open/Closed sections and a warnings table. `--vcs auto|jj|git` picks repo detection (auto: `.jj` wins).
+- `cmd/mdsic` — main viewer. With piped/redirected stdin it renders the document to `rendered.html`; with a terminal on stdin it batch-renders every `*.md` in the cwd into a fresh temp dir (one `<base>.html` per file plus an `index.html`), leaving the directory untouched.
+- `cmd/mdsic-issues` — cobra-based tool that renders `docs/issues/` and `docs/issues/closed/` into flat per-issue pages (`NN.html`) plus a landing page with Open/Closed sections and a warnings table. `--vcs auto|jj|git` picks repo detection (auto: `.jj` wins).
 
 Mermaid code blocks are compiled to SVG via the external `mmdc` CLI and included as images. Pre-flight `checkMmdc` gates stdin mode only when the source contains a mermaid fence, and always gates batch mode.
 
@@ -15,13 +15,13 @@ Mermaid code blocks are compiled to SVG via the external `mmdc` CLI and included
 - Test all: `go test ./...` — every package has tests except `style/`
 - Vet: `go vet ./...` (clean)
 - Lint: `golangci-lint run ./...` — no config file, defaults apply. Exactly one known, accepted warning: QF1012 at `internal/workspace/workspace.go:73` (`WriteString(fmt.Sprintf(...))` vs `fmt.Fprintf`).
-- Run main CLI: `go run ./cmd/mdsick < doc.md` (macOS-only in practice — shells out to `open`). With stdin attached to a terminal, batch mode over the cwd.
-- Run issues CLI: `go run ./cmd/mdsick-issues` from the repo root (renders `docs/issues/`).
+- Run main CLI: `go run ./cmd/mdsic < doc.md` (macOS-only in practice — shells out to `open`). With stdin attached to a terminal, batch mode over the cwd.
+- Run issues CLI: `go run ./cmd/mdsic-issues` from the repo root (renders `docs/issues/`).
 
 ## Repo layout
 
-- `cmd/mdsick/root.go` — main CLI orchestration: mode selection via `stdinIsTerminal()`, batch glob + `natural.Compare` sort + per-file render (per-file errors logged and skipped), `writeIndex()` (each entry shows its leading `# Heading 1` when present). stdlib `flag`, no subcommands, no registered flags.
-- `cmd/mdsick-issues/` — `main.go` (cobra command + `--vcs`), `index.go` (landing page: Open/Closed sections in reverse natural order), `warnings.go` (folded warnings table; warnings link to the offending issue page). Issue rows are rendered before the index; mutable `Row.Head` values are updated via `setHead` afterward so heads still appear on the index.
+- `cmd/mdsic/root.go` — main CLI orchestration: mode selection via `stdinIsTerminal()`, batch glob + `natural.Compare` sort + per-file render (per-file errors logged and skipped), `writeIndex()` (each entry shows its leading `# Heading 1` when present). stdlib `flag`, no subcommands, no registered flags.
+- `cmd/mdsic-issues/` — `main.go` (cobra command + `--vcs`), `index.go` (landing page: Open/Closed sections in reverse natural order), `warnings.go` (folded warnings table; warnings link to the offending issue page). Issue rows are rendered before the index; mutable `Row.Head` values are updated via `setHead` afterward so heads still appear on the index.
 - `internal/workspace/` — `TempWorkspace()` (fresh temp dir printed to **stderr**, embedded CSS copied, `os.Chdir` in), `CopyStyle`, `RenderFile`. `PaddingHorizontal` is `"6.47rem"`. Both binaries depend on this global chdir.
 - `internal/markdown/` — `New()` (goldmark: toc extender + Linkify + Strikethrough + Table + `parser.WithAutoHeadingID()` + mermaid transformer) and `NewIssues(index, source, &warnings)` (same, plus an issues transformer at priority 100, after Mermaid's 0). `DocTitle(source)` uses a separate plain `goldmark.New()` so the toc-injected `Table of Contents` heading never leaks into titles; resolves numeric refs/entities/escapes; `""` if no leading h1.
 - `internal/issues/` — repo detection (`FindRepo`), `List(root)` → open/closed `[]Row` (sorted descending, natural order), ref resolution, warnings (`Warning{Source, Ref}`, collected through a shared slice via `NewTransformer`). Resolves `#NN`, `docs/issues[/closed]/NN.md` paths (incl. inside code spans), bare `NN.md`, and `issue [closed] NN` prose — first matching tier wins per Text node; fenced code blocks are skipped; unresolvable refs produce warnings, not dropped links.
@@ -49,13 +49,13 @@ The formerly documented "failed render deadlocks the process" bug is fixed (clos
 
 - The working copy is versioned with **Jujutsu (`jj`)**, not git — there is a `.jj/` dir and no `.git`. Use `jj st`, `jj log`, `jj describe`, `jj commit`. Never run git commands; jj auto-snapshots the working copy into `@` on every invocation.
 - Order matters: the temp dir must be created and `os.Chdir` performed **before** parsing, so the transformer's SVG sidecars (named `<64-hex>.svg`) land there as bare filenames that image nodes reference. Anything that globs or reads input sources (batch mode, issues CLI) must capture the original cwd **before** calling `TempWorkspace()` and re-read via that captured path — several call sites carry comments spelling this out.
-- The title is positional, not a flag: `flag.Parse()` runs after parsing, and the title is `strings.Join(flag.Args(), " ")` (stdin default `rendered.html`, batch default `Index`, issues title derived from repo meta). No flags are registered in `cmd/mdsick`, so `-anything` exits 2 with "flag provided but not defined". In stdin mode the title is HTML-escaped before use.
+- The title is positional, not a flag: `flag.Parse()` runs after parsing, and the title is `strings.Join(flag.Args(), " ")` (stdin default `rendered.html`, batch default `Index`, issues title derived from repo meta). No flags are registered in `cmd/mdsic`, so `-anything` exits 2 with "flag provided but not defined". In stdin mode the title is HTML-escaped before use.
 - `workspace.RenderFile` deliberately writes `</body></html>` before the markdown body **and** after it, so every rendered file is technically malformed; browsers recover. Documented in-code — don't clean it up without checking the visual result.
 - `hasMermaid` string-sniffs only the exact prefix ` ```mermaid ` — indented or spaced fence variants miss the pre-flight check.
-- `mdsick-issues`: `issues.List` **errors on any non-`NN.md` filename** in `docs/issues/` (a stray README breaks the tool) and on duplicate numbers across sides; the prose-tier regex also resolves bare `NN.md` anywhere (open issue 14 tracks prose refs). Legacy format like `NN-side-title.md` or `NN-title.md` will fail.
-- The `open` invocation hardcodes macOS (open issue 7); no cross-platform guard. `cmd/mdsick` `main` prints errors with `fmt.Println` (stdout, not stderr) — quirk, not intent.
+- `mdsic-issues`: `issues.List` **errors on any non-`NN.md` filename** in `docs/issues/` (a stray README breaks the tool) and on duplicate numbers across sides; the prose-tier regex also resolves bare `NN.md` anywhere (open issue 14 tracks prose refs). Legacy format like `NN-side-title.md` or `NN-title.md` will fail.
+- The `open` invocation hardcodes macOS (open issue 7); no cross-platform guard. `cmd/mdsic` `main` prints errors with `fmt.Println` (stdout, not stderr) — quirk, not intent.
 - Errors from deferred closes are composed with `errors.Join` (e.g. `Compile`, `RenderFile`).
-- External deps: goldmark, `go.abhg.dev/goldmark/toc`, `schollz/progressbar/v3`, `spf13/cobra` (only `mdsick-issues`), `golang.org/x/net` (via Linkify). Go 1.26; module `github.com/malikbenkirane/mdsick` — internal imports must match.
+- External deps: goldmark, `go.abhg.dev/goldmark/toc`, `schollz/progressbar/v3`, `spf13/cobra` (only `mdsic-issues`), `golang.org/x/net` (via Linkify). Go 1.26; module `github.com/malikbenkirane/mdsic` — internal imports must match.
 
 ## Conventions
 

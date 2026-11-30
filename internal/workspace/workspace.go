@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/malikbenkirane/mdsick/style"
+	"github.com/malikbenkirane/mdsic/style"
 	"github.com/yuin/goldmark"
 	"github.com/yuin/goldmark/ast"
 )

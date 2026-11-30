@@ -6,7 +6,7 @@ import (
 	"io"
 	"os"
 
-	"github.com/malikbenkirane/mdsick/internal/reflow"
+	"github.com/malikbenkirane/mdsic/internal/reflow"
 )
 
 // runStd is the testable core. It refuses piped-less stdin and keeps
@@ -14,7 +14,7 @@ import (
 // returned error, which main routes to stderr.
 func runStd(input io.Reader, stdout, stderr io.Writer, isTTY bool) error {
 	if isTTY {
-		return errors.New("mdsick-reflow reads from stdin; pipe a markdown file in, e.g. `cat doc.md | mdsick-reflow`")
+		return errors.New("mdsic-reflow reads from stdin; pipe a markdown file in, e.g. `cat doc.md | mdsic-reflow`")
 	}
 	_ = stderr // reserved: runStd itself never writes diagnostics
 	out, err := reflow.Reflow(input)

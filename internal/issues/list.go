@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/malikbenkirane/mdsick/internal/natural"
+	"github.com/malikbenkirane/mdsic/internal/natural"
 )
 
 // Row is one issue file on one side of the tree.

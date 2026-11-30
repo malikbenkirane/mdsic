@@ -3,7 +3,7 @@ package ast_test
 import (
 	"testing"
 
-	reflowast "github.com/malikbenkirane/mdsick/internal/reflow/ast"
+	reflowast "github.com/malikbenkirane/mdsic/internal/reflow/ast"
 )
 
 func dump(t *testing.T, src string) string {

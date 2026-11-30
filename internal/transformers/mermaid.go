@@ -11,7 +11,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/malikbenkirane/mdsick/internal/mermaid"
+	"github.com/malikbenkirane/mdsic/internal/mermaid"
 	"github.com/schollz/progressbar/v3"
 	"github.com/yuin/goldmark/ast"
 	"github.com/yuin/goldmark/parser"

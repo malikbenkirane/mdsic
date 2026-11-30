@@ -1,4 +1,4 @@
-# mdsick
+# mdsic
 
 Render Markdown to GitHub-styled HTML and open it in your browser, straight from stdin.
 
@@ -13,7 +13,7 @@ goldmark extensions.
 Requires Go 1.26+:
 
 ```sh
-go install github.com/malikbenkirane/mdsick/cmd/mdsick@latest
+go install github.com/malikbenkirane/mdsic/cmd/mdsic@latest
 ```
 
 For Mermaid support, [mermaid-cli](https://github.com/mermaid-js/mermaid-cli) must be installed and on your `PATH`:
@@ -31,11 +31,11 @@ bun i -g @mermaid-js/mermaid-cli
 ## Usage
 
 ```sh
-cat README.md | mdsick
+cat README.md | mdsic
 ```
 
 ```sh
-cat doc.md | mdsick-reflow | pbcopy
+cat doc.md | mdsic-reflow | pbcopy
 ```
 
 Refills hard-wrapped Markdown so single newlines don't turn into hard
@@ -47,7 +47,7 @@ as images capped at 500px height.
 
 ### Directory mode
 
-If stdin is a terminal (no pipe or redirection), mdsick does not block waiting
+If stdin is a terminal (no pipe or redirection), mdsic does not block waiting
 for input: it renders every `*.md` file in the current directory instead. Like
 stdin mode, all output goes to a fresh temp directory (path printed to stderr) —
 one `<doc>.html` per file plus an `index.html` listing them all, which is then
@@ -56,7 +56,7 @@ listed in natural order (`2.md` before `10.md`), and a file that starts with a
 `# Heading 1` shows that title next to its name in the index.
 
 ```sh
-mdsick
+mdsic
 ```
 
 ### Arguments
@@ -66,8 +66,8 @@ they title `rendered.html` (default `rendered.html`); in directory mode they
 title `index.html` (default `Index`).
 
 ```sh
-cat notes.md | mdsick "My Notes"
-mdsick "My Notes"
+cat notes.md | mdsic "My Notes"
+mdsic "My Notes"
 ```
 
 ## Behavior

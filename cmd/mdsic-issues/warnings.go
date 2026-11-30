@@ -4,8 +4,8 @@ import (
 	"slices"
 	"strconv"
 
-	"github.com/malikbenkirane/mdsick/internal/issues"
-	"github.com/malikbenkirane/mdsick/internal/natural"
+	"github.com/malikbenkirane/mdsic/internal/issues"
+	"github.com/malikbenkirane/mdsic/internal/natural"
 )
 
 // fileWarnings is one warnings-table row: all distinct broken

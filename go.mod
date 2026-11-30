@@ -1,4 +1,4 @@
-module github.com/malikbenkirane/mdsick
+module github.com/malikbenkirane/mdsic
 
 go 1.26.2
 

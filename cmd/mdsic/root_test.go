@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/malikbenkirane/mdsick/internal/markdown"
+	"github.com/malikbenkirane/mdsic/internal/markdown"
 )
 
 func TestHasMermaid(t *testing.T) {

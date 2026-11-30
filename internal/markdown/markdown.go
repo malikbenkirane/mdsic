@@ -1,8 +1,8 @@
 package markdown
 
 import (
-	"github.com/malikbenkirane/mdsick/internal/issues"
-	"github.com/malikbenkirane/mdsick/internal/transformers"
+	"github.com/malikbenkirane/mdsic/internal/issues"
+	"github.com/malikbenkirane/mdsic/internal/transformers"
 	"github.com/yuin/goldmark"
 	"github.com/yuin/goldmark/extension"
 	"github.com/yuin/goldmark/parser"
@@ -11,7 +11,7 @@ import (
 	"go.abhg.dev/goldmark/toc"
 )
 
-// New builds the goldmark engine used by mdsick binaries: GitHub-like
+// New builds the goldmark engine used by mdsic binaries: GitHub-like
 // rendering (TOC extender, auto heading ids, Linkify, Strikethrough,
 // Table) plus the mermaid fence transformer.
 func New() goldmark.Markdown {

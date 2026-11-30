@@ -13,7 +13,7 @@ func TestRunStdRefusesTTY(t *testing.T) {
 	if err == nil {
 		t.Fatal("want an error for terminal stdin")
 	}
-	if !strings.Contains(err.Error(), "cat doc.md | mdsick-reflow") {
+	if !strings.Contains(err.Error(), "cat doc.md | mdsic-reflow") {
 		t.Errorf("err = %q, want usage hint", err)
 	}
 	if stdout.Len() != 0 {

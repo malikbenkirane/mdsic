@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/malikbenkirane/mdsick/internal/issues"
+	"github.com/malikbenkirane/mdsic/internal/issues"
 )
 
 func TestWriteIssuesIndex(t *testing.T) {
