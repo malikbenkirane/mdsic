@@ -56,6 +56,7 @@ func Compile(src io.Reader, dst io.Writer) (err error) {
 	args := []string{
 		"-c", config,
 		"-b", "#ffffff",
+		"-e", "svg",
 	}
 
 	var out bytes.Buffer
