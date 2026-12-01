@@ -13,6 +13,11 @@ func writeShim(t *testing.T) {
 	t.Helper()
 	dir := t.TempDir()
 	script := []byte(`#!/bin/sh
+case " $* " in
+*" -e svg "*) ;;
+*) printf 'mmdc: expected -e svg, got: %s\n' "$*" >&2
+	exit 1 ;;
+esac
 tmp=$(mktemp)
 cat > "$tmp"
 if grep -q FAIL "$tmp"; then
