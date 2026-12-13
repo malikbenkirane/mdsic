@@ -85,3 +85,31 @@ func TestRewrites(t *testing.T) {
 		}
 	})
 }
+
+func TestFragmentedTextRuns(t *testing.T) {
+	ix := issues.NewIndex([]issues.Row{{Number: 2}, {Number: 8}}, nil)
+
+	t.Run("trailing period, match at end of node", func(t *testing.T) {
+		out, warns := renderIssues(t, ix, "see issue 8.\n")
+		if !strings.Contains(out, `<a href="8.html">issue 8</a>.`) {
+			t.Fatalf("fragmented prose ref not linked:\n%s", out)
+		}
+		if len(warns) != 0 {
+			t.Fatalf("unexpected warnings: %v", warns)
+		}
+	})
+
+	t.Run("fragmented around inline markup, karen corpus shape", func(t *testing.T) {
+		out, _ := renderIssues(t, ix, "([mint-at-betty], detailed in issue 2).\n")
+		if !strings.Contains(out, `<a href="2.html">issue 2</a>`) {
+			t.Fatalf("fragmented karen-shape ref not linked:\n%s", out)
+		}
+	})
+
+	t.Run("unresolvable ref still warns when fragmented", func(t *testing.T) {
+		_, warns := renderIssues(t, ix, "see issue 9 currently, and later.\n")
+		if len(warns) != 1 || warns[0] != (issues.Warning{Source: "9.md", Ref: "9"}) {
+			t.Fatalf("fragmented miss away from matching node must still warn, got: %v", warns)
+		}
+	})
+}
