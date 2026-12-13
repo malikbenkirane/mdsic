@@ -11,6 +11,8 @@ import (
 )
 
 func TestMixedMermaidRendersEndToEnd(t *testing.T) {
+	t.Setenv("MDSIC_NO_OPEN", "1")
+
 	// Hermetic fake mmdc: an invalid diagram gets diagnostics + exit 1;
 	// anything else gets a one-line SVG.
 	shimDir := t.TempDir()
