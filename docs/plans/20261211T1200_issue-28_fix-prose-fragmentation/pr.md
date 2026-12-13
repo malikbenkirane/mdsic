@@ -81,4 +81,4 @@ commits.
 
 ## Issue
 
-Closes #28.
+Closes #28. Closes #29.
