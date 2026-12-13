@@ -2,6 +2,7 @@ package mermaid
 
 import (
 	"bytes"
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -152,5 +153,135 @@ func TestStoreOverwritesAtomically(t *testing.T) {
 	}
 	if len(entries) != 1 {
 		t.Fatalf("expected exactly one file, got %d", len(entries))
+	}
+}
+
+func writeCountingShim(t *testing.T) string {
+	t.Helper()
+	dir := t.TempDir()
+	count := filepath.Join(t.TempDir(), "count")
+	script := []byte(`#!/bin/sh
+if [ "$1" = "--version" ]; then
+  printf '10.9.1\n'
+  exit 0
+fi
+echo compiled >> "$MMDCCOUNT"
+tmp=$(mktemp)
+cat > "$tmp"
+if grep -q FAIL "$tmp"; then
+  printf 'mermaid: parse error\n' >&2
+  exit 1
+fi
+printf '<svg xmlns="x"/>\n'
+`)
+	if err := os.WriteFile(filepath.Join(dir, "mmdc"), script, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("MMDCCOUNT", count)
+	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
+	return count
+}
+
+func countLines(t *testing.T, path string) int {
+	t.Helper()
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return 0
+	}
+	return len(bytes.Split(bytes.TrimRight(b, "\n"), []byte("\n")))
+}
+
+func TestCompileCachedMissThenHit(t *testing.T) {
+	count := writeCountingShim(t)
+	c := &Cache{Dir: t.TempDir()}
+	src := []byte("graph TD; A-->B")
+
+	_, svg1, err := c.CompileCached(src, false)
+	if err != nil {
+		t.Fatalf("first CompileCached: %v", err)
+	}
+	if string(svg1) != "<svg xmlns=\"x\"/>\n" {
+		t.Fatalf("unexpected svg %q", svg1)
+	}
+	if n := countLines(t, count); n != 1 {
+		t.Fatalf("first render must compile once (miss), counter: %d", n)
+	}
+
+	_, svg2, err := c.CompileCached(src, false)
+	if err != nil {
+		t.Fatalf("second CompileCached: %v", err)
+	}
+	if !bytes.Equal(svg1, svg2) {
+		t.Fatalf("hit diverges from miss:\n%q\n%q", svg1, svg2)
+	}
+	if n := countLines(t, count); n != 1 {
+		t.Fatalf("hit must not re-run mmdc, counter: %d", n)
+	}
+
+	entries, err := os.ReadDir(c.Dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 1 {
+		t.Fatalf("expected exactly one cached SVG, got %d", len(entries))
+	}
+}
+
+func TestCompileCachedIgnoresCache(t *testing.T) {
+	count := writeCountingShim(t)
+	c := &Cache{Dir: t.TempDir()}
+	src := []byte("graph TD; A-->B")
+
+	for i := 0; i < 2; i++ {
+		_, svg, err := c.CompileCached(src, true)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if string(svg) != "<svg xmlns=\"x\"/>\n" {
+			t.Fatalf("unexpected svg %q", svg)
+		}
+	}
+	if n := countLines(t, count); n != 2 {
+		t.Fatalf("ignored renders must recompile every time, counter: %d", n)
+	}
+
+	// Nothing must land in the cache while ignoring it.
+	entries, err := os.ReadDir(c.Dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 0 {
+		t.Fatalf("ignore mode must not store, found %d entries", len(entries))
+	}
+}
+
+func TestCompileCachedFailureNotCached(t *testing.T) {
+	_ = writeCountingShim(t)
+	c := &Cache{Dir: t.TempDir()}
+	broken := []byte("FAIL")
+
+	k, _, err := c.CompileCached(broken, false)
+	if err == nil {
+		t.Fatal("expected *Failure")
+	}
+	var fail *Failure
+	if !errors.As(err, &fail) {
+		t.Fatalf("expected *Failure, got %T: %v", err, err)
+	}
+	if k != "" {
+		t.Fatalf("failed render must not yield a key, got %q", k)
+	}
+	entries, err := os.ReadDir(c.Dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 0 {
+		t.Fatalf("failures must not be cached, found %d entries", len(entries))
+	}
+	// Retrying the same broken source re-compiles (no negative cache).
+	_, _, err = c.CompileCached(broken, false)
+	var fail2 *Failure
+	if !errors.As(err, &fail2) {
+		t.Fatalf("retry must re-attempt, got %v", err)
 	}
 }

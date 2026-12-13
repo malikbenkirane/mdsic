@@ -92,3 +92,30 @@ func (c *Cache) Store(key string, svg []byte) error {
 	}
 	return err
 }
+
+// CompileCached renders code through the cache. ignore skips lookup and
+// store but still returns the key (workspace filenames stay hash-named).
+// Failures (*Failure) are returned untouched and nothing is stored: a fixed
+// source or fixed environment must succeed on the next run without ceremony.
+func (c *Cache) CompileCached(code []byte, ignore bool) (key string, svg []byte, err error) {
+	key, err = c.Key(code)
+	if err != nil {
+		return "", nil, err
+	}
+	if !ignore {
+		if b, ok := c.Lookup(key); ok {
+			return key, b, nil
+		}
+	}
+	var buf bytes.Buffer
+	if err := Compile(bytes.NewReader(code), &buf); err != nil {
+		return "", nil, err
+	}
+	svg = buf.Bytes()
+	if !ignore {
+		if stErr := c.Store(key, svg); stErr != nil {
+			return key, svg, fmt.Errorf("mermaid cache: store: %w", stErr)
+		}
+	}
+	return key, svg, nil
+}
