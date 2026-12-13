@@ -1,6 +1,7 @@
 package mermaid
 
 import (
+	"bytes"
 	"os"
 	"path/filepath"
 	"testing"
@@ -92,5 +93,64 @@ func TestVersionProbedOnce(t *testing.T) {
 	}
 	if v2 != v1 {
 		t.Fatalf("version changed between probes: %q vs %q", v1, v2)
+	}
+}
+
+func TestStoreLookupRoundTrip(t *testing.T) {
+	c := &Cache{Dir: t.TempDir()}
+	key := "abc123"
+	svg := []byte("<svg xmlns=\"x\"/>")
+	if err := c.Store(key, svg); err != nil {
+		t.Fatalf("Store: %v", err)
+	}
+	got, ok := c.Lookup(key)
+	if !ok {
+		t.Fatal("expected lookup hit after store")
+	}
+	if !bytes.Equal(got, svg) {
+		t.Fatalf("lookup:\ngot %q\nexp %q", got, svg)
+	}
+}
+
+func TestLookupMissAndPartialFiles(t *testing.T) {
+	dir := t.TempDir()
+	c := &Cache{Dir: dir}
+	if _, ok := c.Lookup("nosuch"); ok {
+		t.Fatal("expected miss")
+	}
+	// A leftover temp file from a killed process must be invisible to Lookup.
+	if err := os.WriteFile(filepath.Join(dir, "tmp-junk.svg"), []byte("partial"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := c.Lookup("tmp-junk"); ok {
+		t.Fatal("temp-named leftovers must not be served as hits")
+	}
+	// Empty entry: treat as a miss so a truncate-only file never wins.
+	if err := os.WriteFile(filepath.Join(dir, "empty.svg"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := c.Lookup("empty"); ok {
+		t.Fatal("an empty entry must be treated as a miss")
+	}
+}
+
+func TestStoreOverwritesAtomically(t *testing.T) {
+	c := &Cache{Dir: t.TempDir()}
+	if err := c.Store("k", []byte("old")); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.Store("k", []byte("new")); err != nil {
+		t.Fatal(err)
+	}
+	got, ok := c.Lookup("k")
+	if !ok || string(got) != "new" {
+		t.Fatalf("overwrite failed: %q, %v", got, ok)
+	}
+	entries, err := os.ReadDir(c.Dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 1 {
+		t.Fatalf("expected exactly one file, got %d", len(entries))
 	}
 }

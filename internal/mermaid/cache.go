@@ -5,7 +5,9 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 )
 
@@ -48,4 +50,45 @@ func (c *Cache) Key(code []byte) (string, error) {
 	h.Write([]byte{0})
 	h.Write([]byte(version))
 	return hex.EncodeToString(h.Sum(nil)), nil
+}
+
+// Lookup returns the cached SVG for key; empty files count as misses.
+// Leftover tmp-*.svg files (interrupted stores) are never served.
+func (c *Cache) Lookup(key string) ([]byte, bool) {
+	if strings.HasPrefix(key, "tmp-") {
+		return nil, false
+	}
+	b, err := os.ReadFile(filepath.Join(c.Dir, key+".svg"))
+	if err != nil || len(b) == 0 {
+		return nil, false
+	}
+	return b, true
+}
+
+// Store writes svg into the cache atomically: a temp file in the same
+// directory, then a rename over <key>.svg. Concurrent writers may duplicate
+// the work; identical source under an identical key produces identical
+// bytes, so last-writer-wins is safe.
+func (c *Cache) Store(key string, svg []byte) error {
+	if err := os.MkdirAll(c.Dir, 0o755); err != nil {
+		return fmt.Errorf("mermaid cache: mkdir %s: %w", c.Dir, err)
+	}
+	tmp, err := os.CreateTemp(c.Dir, "tmp-*.svg")
+	if err != nil {
+		return fmt.Errorf("mermaid cache: temp file: %w", err)
+	}
+	name := tmp.Name()
+	defer func() {
+		err = os.Remove(name)
+	}()
+	if _, err = tmp.Write(svg); err != nil {
+		return fmt.Errorf("mermaid cache: write: %w", err)
+	}
+	if err = tmp.Close(); err != nil {
+		return fmt.Errorf("mermaid cache: close: %w", err)
+	}
+	if err = os.Rename(name, filepath.Join(c.Dir, key+".svg")); err != nil {
+		return fmt.Errorf("mermaid cache: rename: %w", err)
+	}
+	return err
 }
