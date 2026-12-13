@@ -119,3 +119,13 @@ func (c *Cache) CompileCached(code []byte, ignore bool) (key string, svg []byte,
 	}
 	return key, svg, nil
 }
+
+// UserDir returns the shared cache location: os.UserCacheDir()/mdsic/mermaid.
+// Not test-redirectable on macOS — tests inject Cache.Dir instead.
+func UserDir() (string, error) {
+	base, err := os.UserCacheDir()
+	if err != nil {
+		return "", fmt.Errorf("mermaid cache: resolve user cache dir: %w", err)
+	}
+	return filepath.Join(base, "mdsic", "mermaid"), nil
+}

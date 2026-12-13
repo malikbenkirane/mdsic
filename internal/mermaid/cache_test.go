@@ -285,3 +285,18 @@ func TestCompileCachedFailureNotCached(t *testing.T) {
 		t.Fatalf("retry must re-attempt, got %v", err)
 	}
 }
+
+func TestUserDirShapeOnDarwin(t *testing.T) {
+	got, err := UserDir()
+	if err != nil {
+		// A headless CI may have no cache dir; shape-checking is then skipped.
+		t.Skipf("os.UserCacheDir unavailable: %v", err)
+	}
+	dir, err := os.UserCacheDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if exp := filepath.Join(dir, "mdsic", "mermaid"); got != exp {
+		t.Fatalf("UserDir:\ngot  %s\nexp  %s", got, exp)
+	}
+}
