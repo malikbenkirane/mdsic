@@ -24,13 +24,15 @@ type Transformer struct {
 	index    *Index
 	source   string
 	warnings *[]Warning
-	edits    []edit
+	edits []edit
+	pendingDrop []ast.Node
 }
 
 type edit struct {
 	parent ast.Node
 	old    ast.Node
 	new    []ast.Node
+	drop   []ast.Node // non-first Text nodes of a merged run, to unlink
 }
 
 var (
@@ -109,7 +111,8 @@ func (t *Transformer) Transform(doc *ast.Document, reader text.Reader, pc parser
 		case *ast.Text:
 			if nodes := t.rewriteText(n, reader); nodes != nil {
 				parent := n.Parent()
-				t.edits = append(t.edits, edit{parent: parent, old: n, new: nodes})
+				t.edits = append(t.edits, edit{parent: parent, old: n, new: nodes, drop: t.pendingDrop})
+				t.pendingDrop = nil
 			}
 		case *ast.Link:
 			t.rewriteDest(n, n.Destination)
@@ -128,11 +131,30 @@ func (t *Transformer) Transform(doc *ast.Document, reader text.Reader, pc parser
 			parent.InsertAfter(parent, prev, extra)
 			prev = extra
 		}
+		for _, gone := range e.drop {
+			parent.RemoveChild(parent, gone)
+		}
 	}
 }
 
 func (t *Transformer) rewriteText(n *ast.Text, reader text.Reader) []ast.Node {
-	val := n.Segment.Value(reader.Source())
+	if prev := n.PreviousSibling(); prev != nil {
+		if pt, ok := prev.(*ast.Text); ok && !pt.SoftLineBreak() && !pt.HardLineBreak() {
+			return nil // this node is already inside the run that started earlier
+		}
+	}
+	src := reader.Source()
+	run := []*ast.Text{n}
+	var val []byte
+	val = append(val, n.Segment.Value(src)...)
+	for cur := n.NextSibling(); cur != nil; cur = cur.NextSibling() {
+		next, ok := cur.(*ast.Text)
+		if !ok || next.SoftLineBreak() || next.HardLineBreak() {
+			break
+		}
+		val = append(val, next.Segment.Value(src)...)
+		run = append(run, next)
+	}
 	nodes := t.splitAndLink(val, hashRe, 2, true)
 	if nodes == nil {
 		nodes = t.splitAndLink(val, pathRe, 1, false)
@@ -140,6 +162,21 @@ func (t *Transformer) rewriteText(n *ast.Text, reader text.Reader) []ast.Node {
 	if nodes == nil {
 		nodes = t.splitAndLink(val, issueRe, 2, false)
 	}
+	if nodes == nil || len(run) == 1 {
+		return nodes
+	}
+	return t.fork(nodes, run)
+}
+
+// fork records the siblings of a merged run so the pending edit, pushed
+// by Transform right after rewriteText returns, removes them; it
+// returns the replacement nodes unchanged.
+func (t *Transformer) fork(nodes []ast.Node, run []*ast.Text) []ast.Node {
+	drops := make([]ast.Node, len(run)-1)
+	for i, txt := range run[1:] {
+		drops[i] = txt
+	}
+	t.pendingDrop = drops
 	return nodes
 }
 
