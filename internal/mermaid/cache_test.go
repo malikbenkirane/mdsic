@@ -87,7 +87,9 @@ func TestVersionProbedOnce(t *testing.T) {
 	}
 	// second call must not re-run mmdc: remove the shim to prove it
 	t.Setenv("PATH", dir)
-	os.Remove(filepath.Join(dir, "mmdc"))
+	if err := os.Remove(filepath.Join(dir, "mmdc")); err != nil {
+		t.Fatal(err)
+	}
 	v2, err := c.version()
 	if err != nil {
 		t.Fatalf("memoized probe failed: %v", err)
@@ -298,5 +300,45 @@ func TestUserDirShapeOnDarwin(t *testing.T) {
 	}
 	if exp := filepath.Join(dir, "mdsic", "mermaid"); got != exp {
 		t.Fatalf("UserDir:\ngot  %s\nexp  %s", got, exp)
+	}
+}
+
+func TestPrune(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "a.svg"), []byte("123"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "b.svg"), []byte("12345"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "tmp-c.svg"), []byte("1"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(filepath.Join(dir, "sub"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	n, size, err := Prune(dir)
+	if err != nil {
+		t.Fatalf("Prune: %v", err)
+	}
+	if n != 3 {
+		t.Fatalf("expected 3 entries removed, got %d", n)
+	}
+	if size != 3+5+1 {
+		t.Fatalf("expected 9 bytes freed, got %d", size)
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 1 {
+		t.Fatalf("only the subdirectory must survive, got %d entries", len(entries))
+	}
+
+	// Missing dir is a no-op.
+	n, size, err = Prune(filepath.Join(t.TempDir(), "absent"))
+	if err != nil || n != 0 || size != 0 {
+		t.Fatalf("pruning an absent dir must be a clean no-op: %d %d %v", n, size, err)
 	}
 }

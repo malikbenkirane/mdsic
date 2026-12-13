@@ -129,3 +129,34 @@ func UserDir() (string, error) {
 	}
 	return filepath.Join(base, "mdsic", "mermaid"), nil
 }
+
+// Prune deletes every regular file in dir and returns how many it removed
+// and how many bytes they held. Subdirectories are skipped; a missing dir
+// is a no-op.
+func Prune(dir string) (n int, size int64, err error) {
+	entries, derr := os.ReadDir(dir)
+	if os.IsNotExist(derr) {
+		return 0, 0, nil
+	}
+	if derr != nil {
+		return 0, 0, fmt.Errorf("mermaid cache: prune %s: %w", dir, derr)
+	}
+	for _, e := range entries {
+		if e.IsDir() {
+			continue
+		}
+		info, iErr := e.Info()
+		if iErr != nil {
+			return n, size, fmt.Errorf("mermaid cache: prune stat %s: %w", e.Name(), iErr)
+		}
+		if !info.Mode().IsRegular() {
+			continue
+		}
+		if rErr := os.Remove(filepath.Join(dir, e.Name())); rErr != nil {
+			return n, size, fmt.Errorf("mermaid cache: prune remove %s: %w", e.Name(), rErr)
+		}
+		n++
+		size += info.Size()
+	}
+	return n, size, nil
+}
