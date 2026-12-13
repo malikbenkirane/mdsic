@@ -114,9 +114,7 @@ func main() {
 			if _, err := os.Stat(filepath.Join(rootPath, "docs", "issues")); err != nil {
 				return fmt.Errorf("issues: docs/issues missing under %s", rootPath)
 			}
-			_, err = build(rootPath, args, func(page string) error {
-				return exec.Command("open", page).Run()
-			})
+			_, err = build(rootPath, args, openPage)
 			return err
 		},
 	}
@@ -124,4 +122,13 @@ func main() {
 	if err := cmd.Execute(); err != nil {
 		os.Exit(1)
 	}
+}
+
+// openPage launches the rendered page unless MDSIC_NO_OPEN is set in the
+// environment; tests and browser-less runs use it to skip the open call.
+var openPage = func(path string) error {
+	if os.Getenv("MDSIC_NO_OPEN") != "" {
+		return nil
+	}
+	return exec.Command("open", path).Run()
 }

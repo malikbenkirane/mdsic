@@ -20,11 +20,19 @@ import (
 	"github.com/yuin/goldmark/text"
 )
 
+// openPage launches the rendered page unless MDSIC_NO_OPEN is set in the
+// environment; tests and browser-less runs use it to skip the open call.
+var openPage = func(path string) error {
+	if os.Getenv("MDSIC_NO_OPEN") != "" {
+		return nil
+	}
+	return exec.Command("open", path).Run()
+}
+
 func run() error {
 	if stdinIsTerminal() {
 		return runDir()
 	}
-
 	var b bytes.Buffer
 	_, err := io.Copy(&b, os.Stdin)
 	if err != nil {
@@ -59,7 +67,7 @@ func run() error {
 		return err
 	}
 
-	return exec.Command("open", filepath.Join(tmp, dst)).Run()
+	return openPage(filepath.Join(tmp, dst))
 }
 
 func stdinIsTerminal() bool {
@@ -132,7 +140,7 @@ func runDir() error {
 		return err
 	}
 
-	return exec.Command("open", filepath.Join(tmp, "index.html")).Run()
+	return openPage(filepath.Join(tmp, "index.html"))
 }
 
 type indexedFile struct {
