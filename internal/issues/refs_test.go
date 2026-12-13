@@ -113,3 +113,38 @@ func TestFragmentedTextRuns(t *testing.T) {
 		}
 	})
 }
+
+func TestFragmentationBoundaries(t *testing.T) {
+	ix := issues.NewIndex([]issues.Row{{Number: 8}}, nil)
+
+	t.Run("emphasis breaks a single issue phrase", func(t *testing.T) {
+		out, _ := renderIssues(t, ix, "only *issue 8* matters\n")
+		if strings.Count(out, `<a href="8.html">`) != 1 {
+			t.Fatalf("emphasis-wrapped phrase not linked exactly once:\n%s", out)
+		}
+	})
+
+	t.Run("hard break stops the merged run", func(t *testing.T) {
+		out, _ := renderIssues(t, ix, "ref issue 8\\\nmore prose\n")
+		if !strings.Contains(out, `<a href="8.html">issue 8</a>`) {
+			t.Fatalf("hard-break split ref not linked:\n%s", out)
+		}
+		if !strings.Contains(out, "<br />") && !strings.Contains(out, "<br>") {
+			t.Fatalf("hard break lost by rewrite:\n%s", out)
+		}
+	})
+
+	t.Run("autolink sibling does not swallow prose", func(t *testing.T) {
+		out, _ := renderIssues(t, ix, "see http://example.com and issue 8.\n")
+		if !strings.Contains(out, `<a href="8.html">issue 8</a>`) {
+			t.Fatalf("prose after autolink sibling not linked:\n%s", out)
+		}
+	})
+
+	t.Run("code span sibling unaffected", func(t *testing.T) {
+		out, _ := renderIssues(t, ix, "path `8.md` then issue 8.\n")
+		if strings.Count(out, `href="8.html"`) != 2 {
+			t.Fatalf("code span sibling run disturbed:\n%s", out)
+		}
+	})
+}

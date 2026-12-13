@@ -149,11 +149,14 @@ func (t *Transformer) rewriteText(n *ast.Text, reader text.Reader) []ast.Node {
 	val = append(val, n.Segment.Value(src)...)
 	for cur := n.NextSibling(); cur != nil; cur = cur.NextSibling() {
 		next, ok := cur.(*ast.Text)
-		if !ok || next.SoftLineBreak() || next.HardLineBreak() {
+		if !ok {
 			break
 		}
 		val = append(val, next.Segment.Value(src)...)
 		run = append(run, next)
+		if next.SoftLineBreak() || next.HardLineBreak() {
+			break
+		}
 	}
 	nodes := t.splitAndLink(val, hashRe, 2, true)
 	if nodes == nil {
@@ -170,11 +173,18 @@ func (t *Transformer) rewriteText(n *ast.Text, reader text.Reader) []ast.Node {
 
 // fork records the siblings of a merged run so the pending edit, pushed
 // by Transform right after rewriteText returns, removes them; it
-// returns the replacement nodes unchanged.
+// returns the replacement nodes unchanged. A run-ending Text node that
+// carries a line-break flag is kept (not dropped) with its segment
+// emptied, so the renderer still emits its newline.
 func (t *Transformer) fork(nodes []ast.Node, run []*ast.Text) []ast.Node {
-	drops := make([]ast.Node, len(run)-1)
-	for i, txt := range run[1:] {
-		drops[i] = txt
+	var drops []ast.Node
+	for _, txt := range run[1:] {
+		if txt.SoftLineBreak() || txt.HardLineBreak() {
+			seg := txt.Segment
+			txt.Segment = text.NewSegment(seg.Start, seg.Start)
+			continue
+		}
+		drops = append(drops, txt)
 	}
 	t.pendingDrop = drops
 	return nodes
