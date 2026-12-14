@@ -1,10 +1,6 @@
 package transformers
 
 import (
-	"bytes"
-	"crypto/rand"
-	"encoding/base64"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"os"
@@ -22,6 +18,22 @@ type Mermaid struct {
 	event chan event
 	ready chan struct{}
 	bar   *progressbar.ProgressBar
+
+	cache *mermaid.Cache
+}
+
+// IgnoreCache skips cache lookup and store for the whole process; set from
+// the binaries' --ignore-cache flag. Not goroutine-parallel safe; tests set
+// it before rendering (never with t.Parallel).
+var IgnoreCache bool
+
+// defaultCacheFn resolves the process cache; injectable for tests.
+var defaultCacheFn = func() (*mermaid.Cache, error) {
+	dir, err := mermaid.UserDir()
+	if err != nil {
+		return nil, err
+	}
+	return &mermaid.Cache{Dir: dir}, nil
 }
 
 type event struct {
@@ -41,18 +53,8 @@ const (
 	insertAfter
 )
 
-func randHex(n int) (string, error) {
-	b := make([]byte, n)
-	_, err := rand.Read(b)
-	if err != nil {
-		return "", err
-	}
-	return hex.EncodeToString(b), nil
-}
-
 func (m *Mermaid) render(code []byte, prepare change) {
-	var svg bytes.Buffer
-	err := mermaid.Compile(bytes.NewBuffer(code), &svg)
+	key, svg, err := m.cache.CompileCached(code, IgnoreCache)
 	if err != nil {
 		var fail *mermaid.Failure
 		if errors.As(err, &fail) {
@@ -87,35 +89,21 @@ func (m *Mermaid) render(code []byte, prepare change) {
 		return
 	}
 
-	name, err := randHex(32)
+	name := key + ".svg"
+	f, err := os.Create(name)
 	if err != nil {
 		m.event <- event{err: err}
 		return
 	}
 
-	f, err := os.Create(name + ".svg")
+	_, err = f.Write(svg)
 	if err != nil {
 		m.event <- event{err: err}
 		return
 	}
 
-	_, err = f.Write(svg.Bytes())
-	if err != nil {
-		m.event <- event{err: err}
-		return
-	}
-
-	var svg64 bytes.Buffer
-	{
-		enc := base64.NewEncoder(base64.StdEncoding, &svg64)
-		_, err := enc.Write(svg.Bytes())
-		if err != nil {
-			m.event <- event{err: err}
-			return
-		}
-	}
 	ln := ast.NewLink()
-	ln.Destination = []byte(f.Name())
+	ln.Destination = []byte(name)
 	prepare.newChild = ast.NewImage(ln)
 	prepare.newChild.SetAttributeString("style", "max-height: 500px; width: auto;")
 	m.event <- event{changes: []*change{&prepare}}
@@ -132,6 +120,13 @@ func (m *Mermaid) Transform(doc *ast.Document, reader text.Reader, pc parser.Con
 	m.ready = make(chan struct{})
 	defer close(m.event)
 	defer close(m.ready)
+
+	cache, cErr := defaultCacheFn()
+	if cErr != nil {
+		fatal([]error{cErr})
+		return
+	}
+	m.cache = cache
 
 	var count, done, errCount, infraCount int
 	var infraErrs []error
