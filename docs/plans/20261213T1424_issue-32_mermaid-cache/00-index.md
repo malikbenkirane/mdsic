@@ -4,9 +4,9 @@
 
 Sub-plans (execution order):
 
-- [ ] `01-cache-core` — `mermaid.Cache{Dir}`: version probe, hash key, lookup, atomic store, `CompileCached`, `UserDir`, `Prune`
-- [ ] `02-transformers-caching` — wire `Cache` into the mermaid transformer, `<hash>.svg` naming, delete the dead `svg64` block
-- [ ] `03-cli-flags-cobra` — cobra migration of `cmd/mdsic`, `--ignore-cache` and `--prune-cache` on both binaries
+- [x] `01-cache-core` — `mermaid.Cache{Dir}`: version probe, hash key, lookup, atomic store, `CompileCached`, `UserDir`, `Prune`
+- [x] `02-transformers-caching` — wire `Cache` into the mermaid transformer, `<hash>.svg` naming, delete the dead `svg64` block
+- [x] `03-cli-flags-cobra` — cobra migration of `cmd/mdsic`, `--ignore-cache` and `--prune-cache` on both binaries
 
 Concurrent-eligible batches: `[01-cache-core]`, `[02-transformers-caching, 03-cli-flags-cobra]`
 
