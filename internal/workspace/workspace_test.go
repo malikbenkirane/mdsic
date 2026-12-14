@@ -64,3 +64,23 @@ func TestRenderFileWritesShellAndBody(t *testing.T) {
 		t.Fatalf("rendered markdown body missing:\n%s", s)
 	}
 }
+
+func TestPageTitle(t *testing.T) {
+	cases := []struct {
+		name string
+		base string
+		run  string
+		want string
+	}{
+		{name: "run title", base: "bob", run: "some title", want: "bob [some title]"},
+		{name: "empty run title", base: "bob", run: "", want: "bob"},
+		{name: "issue page", base: "Issue 1", run: "dev Issues", want: "Issue 1 [dev Issues]"},
+	}
+	for _, test := range cases {
+		t.Run(test.name, func(t *testing.T) {
+			if got := PageTitle(test.base, test.run); got != test.want {
+				t.Fatalf("unexpected page title:\ngot  %q\nexp  %q", got, test.want)
+			}
+		})
+	}
+}
