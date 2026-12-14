@@ -127,6 +127,7 @@ func newCmd() *cobra.Command {
 				return nil
 			}
 			transformers.IgnoreCache = issuesIgnoreCache
+			transformers.UserCacheDir = cacheDirFn
 
 			rootPath, err := issues.FindRepo(vcs)
 			if err != nil {

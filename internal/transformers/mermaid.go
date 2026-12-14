@@ -27,9 +27,13 @@ type Mermaid struct {
 // it before rendering (never with t.Parallel).
 var IgnoreCache bool
 
+// UserCacheDir resolves the cache location; binaries may point it at their
+// own seam so tests can inject directories.
+var UserCacheDir = mermaid.UserDir
+
 // defaultCacheFn resolves the process cache; injectable for tests.
 var defaultCacheFn = func() (*mermaid.Cache, error) {
-	dir, err := mermaid.UserDir()
+	dir, err := UserCacheDir()
 	if err != nil {
 		return nil, err
 	}
