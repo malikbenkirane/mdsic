@@ -268,3 +268,52 @@ func TestCacheResolutionFailureIsFatal(t *testing.T) {
 		t.Fatalf("fatal did not carry the resolution error: %v", got)
 	}
 }
+
+func TestConcurrentRendersSameKey(t *testing.T) {
+	_ = withCache(t)
+	_ = writeCountingShim(t)
+
+	src := []byte("```mermaid\ngraph TD; A-->B\n```\n")
+	render := func(src []byte) (*ast.Document, text.Reader) {
+		t.Helper()
+		doc, reader := parseDoc(t, src)
+		return doc, reader
+	}
+	_ = render
+
+	done := make(chan struct{})
+	var goroutineErr error
+	renderedDoc, _ := parseDoc(t, src)
+	go func() {
+		defer close(done)
+		doc, reader := parseDoc(t, src)
+		func() {
+			defer func() {
+				if r := recover(); r != nil {
+					goroutineErr = fmt.Errorf("panic: %v", r)
+				}
+			}()
+			(&Mermaid{}).Transform(doc, reader, nil)
+		}()
+	}()
+	(&Mermaid{}).Transform(renderedDoc, text.NewReader(src), nil)
+	<-done
+	if goroutineErr != nil {
+		t.Fatal(goroutineErr)
+	}
+
+	matches, err := filepath.Glob("*.svg")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(matches) != 1 {
+		t.Fatalf("expected exactly one sidecar, got %d", len(matches))
+	}
+	b, err := os.ReadFile(matches[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(b), "<svg") {
+		t.Fatalf("final sidecar must be the whole SVG, got %q", b)
+	}
+}
