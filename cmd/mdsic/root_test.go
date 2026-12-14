@@ -143,3 +143,74 @@ func TestWriteIndex(t *testing.T) {
 		t.Fatalf("unexpected index:\ngot:\n%s\nexp:\n%s", got, want)
 	}
 }
+
+func TestRunDirPageTitles(t *testing.T) {
+	writeCountingShim(t)
+	t.Setenv("MDSIC_NO_OPEN", "1")
+
+	run := func(t *testing.T, title string) string {
+		t.Helper()
+		if err := os.Chdir(t.TempDir()); err != nil {
+			t.Fatal(err)
+		}
+		for name, body := range map[string]string{
+			"bob.md": "# Bob doc\n\nbody\n",
+			"fap.md": "# Fap doc\n\nbody\n",
+		} {
+			if err := os.WriteFile(name, []byte(body), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		var opened string
+		prev := openPage
+		openPage = func(p string) error { opened = p; return nil }
+		t.Cleanup(func() { openPage = prev })
+		if err := runDir(title); err != nil {
+			t.Fatalf("runDir(%q): %v", title, err)
+		}
+		return filepath.Dir(opened)
+	}
+
+	tmp := run(t, "some title")
+	for base, want := range map[string]string{
+		"bob": "<title>bob [some title]</title>",
+		"fap": "<title>fap [some title]</title>",
+	} {
+		page, err := os.ReadFile(filepath.Join(tmp, base+".html"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(string(page), want) {
+			t.Fatalf("unexpected page title in %s:\n%s", base+".html", page)
+		}
+	}
+}
+
+func TestRunDirEmptyTitleFallsBack(t *testing.T) {
+	writeCountingShim(t)
+	t.Setenv("MDSIC_NO_OPEN", "1")
+
+	if err := os.Chdir(t.TempDir()); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile("bob.md", []byte("# Bob doc\n\nbody\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	var opened string
+	prev := openPage
+	openPage = func(p string) error { opened = p; return nil }
+	t.Cleanup(func() { openPage = prev })
+
+	if err := runDir(""); err != nil {
+		t.Fatal(err)
+	}
+
+	page, err := os.ReadFile(filepath.Join(filepath.Dir(opened), "bob.html"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(page), "<title>bob</title>") {
+		t.Fatalf("unexpected bare-base fallback:\n%s", page)
+	}
+}

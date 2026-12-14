@@ -125,7 +125,7 @@ func runDir(title string) error {
 		md := markdown.New()
 		doc := md.Parser().Parse(text.NewReader(source))
 
-		if err := workspace.RenderFile(base+".html", base, md, source, doc); err != nil {
+		if err := workspace.RenderFile(base+".html", workspace.PageTitle(base, title), md, source, doc); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			continue
 		}
