@@ -9,12 +9,19 @@ import (
 
 	"github.com/malikbenkirane/mdsic/internal/issues"
 	"github.com/malikbenkirane/mdsic/internal/markdown"
+	"github.com/malikbenkirane/mdsic/internal/mermaid"
+	"github.com/malikbenkirane/mdsic/internal/transformers"
 	"github.com/malikbenkirane/mdsic/internal/workspace"
 	"github.com/spf13/cobra"
 	"github.com/yuin/goldmark/text"
 )
 
-var vcs string
+var (
+	vcs               string
+	issuesIgnoreCache bool
+	issuesPruneCache  bool
+	cacheDirFn        = mermaid.UserDir
+)
 
 // build renders every issue page flat in the workspace (NN.md ->
 // NN.html regardless of open/closed side), writes the landing page,
@@ -101,12 +108,26 @@ func defaultTitle(rootPath string) string {
 	return filepath.Base(filepath.Dir(rootPath)) + "/" + filepath.Base(rootPath) + " Issues"
 }
 
-func main() {
+func newCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:  "mdsic-issues [Title]",
 		Long: "Render docs/issues and docs/issues/closed into one GitHub-styled landing page with flat per-issue pages.",
 		Args: cobra.ArbitraryArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if issuesPruneCache {
+				dir, err := cacheDirFn()
+				if err != nil {
+					return err
+				}
+				n, size, err := mermaid.Prune(dir)
+				if err != nil {
+					return err
+				}
+				fmt.Printf("removed %d cache entries (%d bytes)\n", n, size)
+				return nil
+			}
+			transformers.IgnoreCache = issuesIgnoreCache
+
 			rootPath, err := issues.FindRepo(vcs)
 			if err != nil {
 				return err
@@ -119,7 +140,13 @@ func main() {
 		},
 	}
 	cmd.Flags().StringVar(&vcs, "vcs", "auto", "repo marker preference: auto (jj first, then git), jj, git")
-	if err := cmd.Execute(); err != nil {
+	cmd.Flags().BoolVar(&issuesIgnoreCache, "ignore-cache", false, "render without reading or writing the mermaid SVG cache")
+	cmd.Flags().BoolVar(&issuesPruneCache, "prune-cache", false, "delete all cached mermaid SVGs, print what was freed, then exit")
+	return cmd
+}
+
+func main() {
+	if err := newCmd().Execute(); err != nil {
 		os.Exit(1)
 	}
 }
