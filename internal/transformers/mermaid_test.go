@@ -3,13 +3,18 @@ package transformers
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/malikbenkirane/mdsic/internal/mermaid"
 	"github.com/yuin/goldmark"
+	"github.com/yuin/goldmark/ast"
 	"github.com/yuin/goldmark/parser"
 	"github.com/yuin/goldmark/renderer"
+	"github.com/yuin/goldmark/text"
 	"github.com/yuin/goldmark/util"
 )
 
@@ -116,5 +121,150 @@ func TestArtifactAdjacencyAndPosition(t *testing.T) {
 	}
 	if iArtifact > iImage {
 		t.Fatalf("artifact not before the healthy diagram:\n%s", html)
+	}
+}
+
+// Note: tests in this package never run with t.Parallel; IgnoreCache and
+// defaultCacheFn are process-global hooks they mutate.
+
+func withCache(t *testing.T) *mermaid.Cache {
+	t.Helper()
+	c := &mermaid.Cache{Dir: t.TempDir()}
+	prev := defaultCacheFn
+	defaultCacheFn = func() (*mermaid.Cache, error) { return c, nil }
+	t.Cleanup(func() { defaultCacheFn = prev })
+	return c
+}
+
+func writeCountingShim(t *testing.T) string {
+	t.Helper()
+	dir := t.TempDir()
+	count := filepath.Join(t.TempDir(), "count")
+	script := []byte(`#!/bin/sh
+if [ "$1" = "--version" ]; then
+  printf '10.9.1\n'
+  exit 0
+fi
+echo compiled >> "$MMDCCOUNT"
+tmp=$(mktemp)
+cat > "$tmp"
+if grep -q FAIL "$tmp"; then
+  printf 'mermaid: parse error\n' >&2
+  exit 1
+fi
+printf '<svg xmlns="x"/>\n'
+`)
+	if err := os.WriteFile(filepath.Join(dir, "mmdc"), script, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("MMDCCOUNT", count)
+	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
+	return count
+}
+
+func countLines(t *testing.T, path string) int {
+	t.Helper()
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return 0
+	}
+	return len(bytes.Split(bytes.TrimRight(b, "\n"), []byte("\n")))
+}
+
+func parseDoc(t *testing.T, src []byte) (*ast.Document, text.Reader) {
+	t.Helper()
+	chdirTemp(t)
+	doc := goldmark.New().Parser().Parse(text.NewReader(src))
+	return doc.(*ast.Document), text.NewReader(src)
+}
+
+func TestRenderUsesHashNamesAndCache(t *testing.T) {
+	c := withCache(t)
+	count := writeCountingShim(t)
+	src := []byte("```mermaid\ngraph TD; A-->B\n```\n")
+
+	doc, reader := parseDoc(t, src)
+	(&Mermaid{}).Transform(doc, reader, nil)
+
+	matches, err := filepath.Glob("*.svg")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(matches) != 1 {
+		t.Fatalf("expected one workspace SVG, got %d", len(matches))
+	}
+	name := matches[0]
+	if len(strings.TrimSuffix(name, ".svg")) != 64 {
+		t.Fatalf("workspace SVG should be <64-hex>.svg, got %s", name)
+	}
+	b, err := os.ReadFile(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(b), "<svg") {
+		t.Fatalf("workspace SVG is not the rendered diagram: %q", b)
+	}
+
+	cb, err := os.ReadFile(filepath.Join(c.Dir, name))
+	if err != nil {
+		t.Fatalf("cache miss into %s: %v", name, err)
+	}
+	if !strings.Contains(string(cb), "<svg") {
+		t.Fatalf("cache entry is not the rendered diagram: %q", cb)
+	}
+
+	doc, reader = parseDoc(t, src)
+	(&Mermaid{}).Transform(doc, reader, nil)
+	if n := countLines(t, count); n != 1 {
+		t.Fatalf("second identical render must be a cache hit, counter: %d", n)
+	}
+
+	matches, err = filepath.Glob("*.svg")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(matches) != 1 {
+		t.Fatalf("second render must reuse the same file, got %d", len(matches))
+	}
+}
+
+func TestRenderIgnoreCacheCompilesEveryTime(t *testing.T) {
+	_ = withCache(t)
+	count := writeCountingShim(t)
+	prev := IgnoreCache
+	IgnoreCache = true
+	t.Cleanup(func() { IgnoreCache = prev })
+
+	src := []byte("```mermaid\ngraph TD; A-->B\n```\n")
+	for i := 0; i < 2; i++ {
+		doc, reader := parseDoc(t, src)
+		(&Mermaid{}).Transform(doc, reader, nil)
+	}
+	if n := countLines(t, count); n != 2 {
+		t.Fatalf("ignore-cache must recompile, counter: %d", n)
+	}
+}
+
+func TestCacheResolutionFailureIsFatal(t *testing.T) {
+	prev := defaultCacheFn
+	defaultCacheFn = func() (*mermaid.Cache, error) { return nil, errors.New("no cache root") }
+	t.Cleanup(func() { defaultCacheFn = prev })
+
+	var got []error
+	prevFatal := fatal
+	fatal = func(errs []error) {
+		got = errs
+	}
+	t.Cleanup(func() { fatal = prevFatal })
+
+	src := []byte("```mermaid\ngraph TD; A-->B\n```\n")
+	doc, reader := parseDoc(t, src)
+
+	(&Mermaid{}).Transform(doc, reader, nil)
+	if got == nil {
+		t.Fatal("cache resolution failure must be fatal infra, not per-block")
+	}
+	if !strings.Contains(fmt.Sprint(got), "no cache root") {
+		t.Fatalf("fatal did not carry the resolution error: %v", got)
 	}
 }
