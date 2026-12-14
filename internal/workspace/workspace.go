@@ -104,3 +104,12 @@ func RenderFile(to, title string, md goldmark.Markdown, source []byte, doc ast.N
 	_, err = f.WriteString("</body></html>")
 	return err
 }
+// PageTitle composes an indexed page's title from its base name and the
+// run title. An empty run title keeps the plain base: brackets without
+// content read as malformed, and the result matches the pre-change title.
+func PageTitle(base, runTitle string) string {
+	if runTitle == "" {
+		return base
+	}
+	return base + " [" + runTitle + "]"
+}
