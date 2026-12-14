@@ -110,6 +110,7 @@ func (c *Cache) CompileCached(code []byte, ignore bool) (key string, svg []byte,
 		if b, ok := c.Lookup(key); ok {
 			return key, b, nil
 		}
+	 fmt.Fprintf(os.Stderr, "DBG-CC miss\n")
 	}
 	var buf bytes.Buffer
 	if err := Compile(bytes.NewReader(code), &buf); err != nil {

@@ -253,6 +253,7 @@ without using it.`,
 				return nil
 			}
 			transformers.IgnoreCache = ignoreCache
+			transformers.UserCacheDir = cacheDirFn
 			return run(titleFromArgs(cmd.Flags().Args()))
 		},
 	}
