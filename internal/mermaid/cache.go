@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync"
 )
 
 // Cache renders mermaid diagrams through a persistent on-disk cache keyed
@@ -19,10 +20,13 @@ type Cache struct {
 
 	mmdcVersion string
 	probed      bool
+	probeMu     sync.Mutex
 }
 
 // version lazily runs `mmdc --version` once per cache.
 func (c *Cache) version() (string, error) {
+	c.probeMu.Lock()
+	defer c.probeMu.Unlock()
 	if c.probed {
 		return c.mmdcVersion, nil
 	}
