@@ -3,6 +3,7 @@ package workspace
 import (
 	"errors"
 	"fmt"
+	"html"
 	"io"
 	"os"
 	"path/filepath"
@@ -85,7 +86,7 @@ func RenderFile(to, title string, md goldmark.Markdown, source []byte, doc ast.N
 		</style>
 	</head>
 	<body class="markdown-body">`,
-		StyleRef, PaddingHorizontal, PaddingVertical, title,
+		StyleRef, PaddingHorizontal, PaddingVertical, html.EscapeString(title),
 	)); err != nil {
 		return err
 	}
