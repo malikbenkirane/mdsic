@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -127,6 +128,11 @@ func TestBuild(t *testing.T) {
 	}
 	if !strings.Contains(page10, `href="3.html"`) {
 		t.Fatalf("back-reference to issue 3 missing:\n%s", page10)
+	}
+
+	want := fmt.Sprintf("<title>Issue 21 [%s]</title>", defaultTitle(root))
+	if !strings.Contains(page21, want) {
+		t.Fatalf("unexpected issue page title, want %q in:\n%s", want, page21)
 	}
 }
 
