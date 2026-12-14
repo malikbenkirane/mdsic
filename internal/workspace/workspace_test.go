@@ -43,7 +43,7 @@ func TestRenderFileWritesShellAndBody(t *testing.T) {
 	source := []byte("# hi\n\nbody\n")
 	md := goldmark.New()
 	doc := md.Parser().Parse(text.NewReader(source))
-	if err := RenderFile("out.html", "Out & Title", md, source, doc); err != nil {
+	if err := RenderFile("out.html", "Out & <Title>", md, source, doc); err != nil {
 		t.Fatal(err)
 	}
 	got, err := os.ReadFile(filepath.Join(tmp, "out.html"))
@@ -51,7 +51,7 @@ func TestRenderFileWritesShellAndBody(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := string(got)
-	if !strings.Contains(s, "<title>Out & Title</title>") {
+	if !strings.Contains(s, "<title>Out &amp; &lt;Title&gt;</title>") {
 		t.Fatalf("missing escaped title:\n%s", s)
 	}
 	if !strings.Contains(s, "markdown-body") {
