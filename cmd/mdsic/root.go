@@ -3,7 +3,6 @@ package main
 import (
 	"bytes"
 	"errors"
-	"flag"
 	"fmt"
 	"html"
 	"io"
@@ -15,10 +14,26 @@ import (
 	"strings"
 
 	"github.com/malikbenkirane/mdsic/internal/markdown"
+	"github.com/malikbenkirane/mdsic/internal/mermaid"
 	"github.com/malikbenkirane/mdsic/internal/natural"
+	"github.com/malikbenkirane/mdsic/internal/transformers"
 	"github.com/malikbenkirane/mdsic/internal/workspace"
+	"github.com/spf13/cobra"
 	"github.com/yuin/goldmark/text"
 )
+
+var (
+	ignoreCache bool
+	pruneCache  bool
+	cacheDirFn  = mermaid.UserDir
+	stdin       *os.File = os.Stdin
+)
+
+func cacheDir() (string, error) { return cacheDirFn() }
+
+func titleFromArgs(args []string) string {
+	return strings.Join(args, " ")
+}
 
 // openPage launches the rendered page unless MDSIC_NO_OPEN is set in the
 // environment; tests and browser-less runs use it to skip the open call.
@@ -29,12 +44,12 @@ var openPage = func(path string) error {
 	return exec.Command("open", path).Run()
 }
 
-func run() error {
+func run(title string) error {
 	if stdinIsTerminal() {
-		return runDir()
+		return runDir(title)
 	}
 	var b bytes.Buffer
-	_, err := io.Copy(&b, os.Stdin)
+	_, err := io.Copy(&b, stdin)
 	if err != nil {
 		return err
 	}
@@ -56,13 +71,6 @@ func run() error {
 
 	const dst = "rendered.html"
 
-	flag.Parse()
-	args := flag.Args()
-	title := dst
-	if len(args) > 0 {
-		title = strings.Join(args, " ")
-	}
-
 	if err := workspace.RenderFile(dst, title, md, source, doc); err != nil {
 		return err
 	}
@@ -71,21 +79,14 @@ func run() error {
 }
 
 func stdinIsTerminal() bool {
-	stat, err := os.Stdin.Stat()
+	stat, err := stdin.Stat()
 	if err != nil {
 		return false
 	}
 	return stat.Mode()&os.ModeCharDevice != 0
 }
 
-func runDir() error {
-	flag.Parse()
-	args := flag.Args()
-	title := "Index"
-	if len(args) > 0 {
-		title = strings.Join(args, " ")
-	}
-
+func runDir(title string) error {
 	files, err := filepath.Glob("*.md")
 	if err != nil {
 		return err
@@ -228,8 +229,40 @@ func writeIndex(title string, files []indexedFile) (err error) {
 return err
 }
 
+func newCmd() *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "mdsic [Title]",
+		Args:  cobra.ArbitraryArgs,
+		Short: "Render Markdown to GitHub-styled HTML and open it in the browser.",
+		Long: `mdsic renders the markdown piped on stdin into rendered.html and
+opens it in the browser. With a terminal on stdin, batch-renders every
+*.md in the current directory into a fresh temp directory with an index.
+Use --prune-cache to wipe the mermaid SVG cache, --ignore-cache to render
+without using it.`,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			if pruneCache {
+				dir, err := cacheDir()
+				if err != nil {
+					return err
+				}
+				n, size, err := mermaid.Prune(dir)
+				if err != nil {
+					return err
+				}
+				fmt.Printf("removed %d cache entries (%d bytes)\n", n, size)
+				return nil
+			}
+			transformers.IgnoreCache = ignoreCache
+			return run(titleFromArgs(cmd.Flags().Args()))
+		},
+	}
+	cmd.Flags().BoolVar(&ignoreCache, "ignore-cache", false, "render without reading or writing the mermaid SVG cache")
+	cmd.Flags().BoolVar(&pruneCache, "prune-cache", false, "delete all cached mermaid SVGs, print what was freed, then exit")
+	return cmd
+}
+
 func main() {
-	if err := run(); err != nil {
+	if err := newCmd().Execute(); err != nil {
 		fmt.Println(err)
 		os.Exit(1)
 	}
