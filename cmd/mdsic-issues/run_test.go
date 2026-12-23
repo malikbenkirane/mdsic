@@ -157,6 +157,24 @@ func TestBuildWarningsSurfaceOnIndex(t *testing.T) {
 	}
 }
 
+func TestIssuePageTitle(t *testing.T) {
+	tests := []struct {
+		name     string
+		number   int
+		runTitle string
+		want     string
+	}{
+		{"run title present", 43, "mdsic/dev Issues", "[mdsic/dev Issues] Issue 43"},
+		{"positional override", 21, "Custom", "[Custom] Issue 21"},
+		{"empty run title", 43, "", "Issue 43"},
+	}
+	for _, test := range tests {
+		if got := issuePageTitle(test.number, test.runTitle); got != test.want {
+			t.Errorf("%s: got %q, want %q", test.name, got, test.want)
+		}
+	}
+}
+
 func fixtureRepoClosedEmpty(t *testing.T, marker string) string {
 	root := t.TempDir()
 	if err := os.MkdirAll(filepath.Join(root, marker), 0o755); err != nil {

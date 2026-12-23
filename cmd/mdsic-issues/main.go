@@ -104,6 +104,16 @@ func setHead(open, closed []issues.Row, number int, head string) {
 	}
 }
 
+// issuePageTitle composes a per-issue browser-tab title: the run title
+// first, then the issue number. An empty run title drops the brackets
+// entirely rather than leaving "[] Issue N" residue.
+func issuePageTitle(number int, runTitle string) string {
+	if runTitle == "" {
+		return fmt.Sprintf("Issue %d", number)
+	}
+	return fmt.Sprintf("[%s] Issue %d", runTitle, number)
+}
+
 // defaultTitle: path/to/repo -> "to/repo Issues" (last two components).
 func defaultTitle(rootPath string) string {
 	return filepath.Base(filepath.Dir(rootPath)) + "/" + filepath.Base(rootPath) + " Issues"
