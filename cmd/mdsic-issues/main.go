@@ -106,8 +106,12 @@ func setHead(open, closed []issues.Row, number int, head string) {
 
 // issuePageTitle composes a per-issue browser-tab title: the run title
 // first, then the issue number. An empty run title drops the brackets
-// entirely rather than leaving "[] Issue N" residue.
+// entirely rather than leaving "[] Issue N" residue. A trailing
+// " Issues" is dropped from the run title here so the default
+// `parent/repo Issues` form reads as [parent/repo]; other titles pass
+// through verbatim.
 func issuePageTitle(number int, runTitle string) string {
+	runTitle = strings.TrimSuffix(runTitle, " Issues")
 	if runTitle == "" {
 		return fmt.Sprintf("Issue %d", number)
 	}

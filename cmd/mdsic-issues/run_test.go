@@ -130,7 +130,7 @@ func TestBuild(t *testing.T) {
 		t.Fatalf("back-reference to issue 3 missing:\n%s", page10)
 	}
 
-	want := fmt.Sprintf("<title>[%s] Issue 21</title>", defaultTitle(root))
+	want := fmt.Sprintf("<title>[%s] Issue 21</title>", strings.TrimSuffix(defaultTitle(root), " Issues"))
 	if !strings.Contains(page21, want) {
 		t.Fatalf("unexpected issue page title, want %q in:\n%s", want, page21)
 	}
@@ -164,7 +164,9 @@ func TestIssuePageTitle(t *testing.T) {
 		runTitle string
 		want     string
 	}{
-		{"run title present", 43, "mdsic/dev Issues", "[mdsic/dev Issues] Issue 43"},
+		{"run title present", 43, "mdsic/dev Issues", "[mdsic/dev] Issue 43"},
+		{"run title without suffix", 43, "mdsic/dev", "[mdsic/dev] Issue 43"},
+		{"run title Issues only", 43, "Issues", "[Issues] Issue 43"},
 		{"positional override", 21, "Custom", "[Custom] Issue 21"},
 		{"empty run title", 43, "", "Issue 43"},
 	}
