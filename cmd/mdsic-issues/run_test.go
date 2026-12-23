@@ -130,7 +130,7 @@ func TestBuild(t *testing.T) {
 		t.Fatalf("back-reference to issue 3 missing:\n%s", page10)
 	}
 
-	want := fmt.Sprintf("<title>Issue 21 [%s]</title>", defaultTitle(root))
+	want := fmt.Sprintf("<title>[%s] Issue 21</title>", defaultTitle(root))
 	if !strings.Contains(page21, want) {
 		t.Fatalf("unexpected issue page title, want %q in:\n%s", want, page21)
 	}

@@ -67,7 +67,7 @@ func build(rootPath string, titleArgs []string, show func(page string) error) (s
 			md := markdown.NewIssues(ix, row.Base, &warns)
 			doc := md.Parser().Parse(text.NewReader(source))
 			name := fmt.Sprintf("%d.html", row.Number)
-			pageTitle := workspace.PageTitle(fmt.Sprintf("Issue %d", row.Number), title)
+			pageTitle := issuePageTitle(row.Number, title)
 			if err := workspace.RenderFile(name, pageTitle, md, source, doc); err != nil {
 				fmt.Fprintln(os.Stderr, err)
 				continue
