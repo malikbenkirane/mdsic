@@ -23,7 +23,7 @@
 - Modify: `cmd/mdsic-issues/main.go` (append composer near `defaultTitle`, ~line 107)
 - Test: `cmd/mdsic-issues/run_test.go` (append `TestIssuePageTitle`)
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Append to `cmd/mdsic-issues/run_test.go` (match the file's existing style; it uses plain `if got != want`):
 
@@ -47,12 +47,12 @@ func TestIssuePageTitle(t *testing.T) {
 }
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `go test ./cmd/mdsic-issues -run TestIssuePageTitle -v`
 Expected: FAIL — `undefined: issuePageTitle` (compile error).
 
-- [ ] **Step 3: Write the composer**
+- [x] **Step 3: Write the composer**
 
 In `cmd/mdsic-issues/main.go`, immediately above `defaultTitle` (line ~107), add:
 
@@ -68,12 +68,12 @@ func issuePageTitle(number int, runTitle string) string {
 }
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `go test ./cmd/mdsic-issues -run TestIssuePageTitle -v`
 Expected: PASS.
 
-- [ ] **Step 5: Commit with caveman-commit**
+- [x] **Step 5: Commit with caveman-commit**
 
 Use `caveman-commit` for the message content, then the commit sequence from `core-commands`:
 
@@ -90,7 +90,7 @@ Use `caveman-commit` for the message content, then the commit sequence from `cor
 - Modify: `cmd/mdsic-issues/main.go:70`
 - Modify: `cmd/mdsic-issues/run_test.go:133`
 
-- [ ] **Step 1: Update the existing test expectation first (TDD: it should fail against current code)**
+- [x] **Step 1: Update the existing test expectation first (TDD: it should fail against current code)**
 
 In `cmd/mdsic-issues/run_test.go:133`, change:
 
@@ -104,12 +104,12 @@ to:
 	want := fmt.Sprintf("<title>[%s] Issue 21</title>", defaultTitle(root))
 ```
 
-- [ ] **Step 2: Run the test to verify it fails**
+- [x] **Step 2: Run the test to verify it fails**
 
 Run: `go test ./cmd/mdsic-issues -run TestBuild -v` (if the enclosing test is named differently, run the exact test containing line 133; check its func name first)
 Expected: FAIL — page still contains `Issue 21 [<repo>/<two> Issues]`.
 
-- [ ] **Step 3: Switch the call site**
+- [x] **Step 3: Switch the call site**
 
 In `cmd/mdsic-issues/main.go:70`, change:
 
@@ -123,16 +123,16 @@ to:
 			pageTitle := issuePageTitle(row.Number, title)
 ```
 
-- [ ] **Step 4: Clean up the import if now unused**
+- [x] **Step 4: Clean up the import if now unused**
 
 `workspace` is still used (`workspace.TempWorkspace()`, `workspace.RenderFile`, `workspace.StyleRef` etc.), so no import change is expected. Verify with: `go vet ./cmd/mdsic-issues`. If `workspace` were somehow unused (it is not), the vet/build error would show it.
 
-- [ ] **Step 5: Run full suite + vet + lint**
+- [x] **Step 5: Run full suite + vet + lint**
 
 Run: `go build ./... && go test ./... && go vet ./... && golangci-lint run ./...`
 Expected: all pass. `golangci-lint` must show only the one known accepted warning (QF1012 at `internal/workspace/workspace.go:73`).
 
-- [ ] **Step 6: Verify end-to-end visually**
+- [x] **Step 6: Verify end-to-end visually**
 
 Run: `go run ./cmd/mdsic-issues` from the repo root, then check a rendered page in `docs/issues` output or, quicker, grep the emitted HTML:
 
@@ -140,7 +140,7 @@ Run: `go run ./cmd/mdsic-issues` from the repo root, then check a rendered page 
 
 Expected per issue: `<title>[<parent/repo> Issues] Issue 43</title>`; index title unchanged (`<parent/repo Issues>` plain).
 
-- [ ] **Step 7: Commit with caveman-commit**
+- [x] **Step 7: Commit with caveman-commit**
 
 Use `caveman-commit` for the message content, then the commit sequence from `core-commands`:
 
