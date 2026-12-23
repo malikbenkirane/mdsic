@@ -5,13 +5,28 @@
 Per-issue page `<title>` is now composed as `[<run title>] Issue NN`
 (sprintf in `issuePageTitle`, cmd/mdsic-issues/main.go) instead of
 `Issue NN [<run title>]`. An empty run title drops the brackets
-entirely, yielding plain `Issue NN`. The composition is a pure string
+An empty run title drops the brackets
+entirely, yielding plain `Issue NN`.
+
+## Follow-up (post-review)
+
+User feedback: the default run title's trailing "Issues" shouldn't appear
+inside the brackets. `issuePageTitle` now trims a trailing ` Issues`
+from the run title locally, so per-issue titles read
+`[mdsic/dev] Issue NN` and the index title keeps its `mdsic/dev Issues`
+form.
+
+## Scope kept
 transform beside its caller, with a table-driven test
 (`TestIssuePageTitle` in run_test.go) covering the run-title,
 positional-override, and empty-run-title cases.
 
 ## Scope kept
 
+The composition is a pure string
+transform beside its caller, with a table-driven test
+(`TestIssuePageTitle` in run_test.go) covering the run-title,
+positional-override, and empty-run-title cases.
 - `workspace.PageTitle` and the `cmd/mdsic` call site are untouched —
   `cmd/mdsic`/`internal/workspace` behavior is identical.
 - The index page still uses the plain run title; page bodies, `<h1>`s
