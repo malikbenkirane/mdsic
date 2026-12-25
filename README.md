@@ -2,8 +2,10 @@
 
 Render Markdown to GitHub-styled HTML and open it in your browser, straight from stdin.
 
-Mermaid code blocks are compiled to SVG (via
-[mermaid-cli](https://github.com/mermaid-js/mermaid-cli)) and inlined as images.
+Mermaid code blocks render in the browser at view time from an embedded
+bundle (no `mmdc`, no puppeteer); `--mermaid=static` restores the
+pre-39 pipeline that compiles SVGs via
+[mermaid-cli](https://github.com/mermaid-js/mermaid-cli).
 
 Tables, strikethrough, autolinks and a table of contents are supported via
 goldmark extensions.
@@ -17,7 +19,6 @@ go install github.com/malikbenkirane/mdsic/cmd/mdsic@latest
 ```
 
 For Mermaid support, [mermaid-cli](https://github.com/mermaid-js/mermaid-cli) must be installed and on your `PATH`:
-
 ```sh
 npm install -g @mermaid-js/mermaid-cli
 ```
@@ -80,3 +81,14 @@ A failed Mermaid render is logged to stderr and skipped; it does not abort the
 document.
 - Headings get automatic IDs and a TOC via the community
 [goldmark/toc](https://github.com/abhinav/goldmark-toc) extension.
+
+### Mermaid pipelines
+
+- `--mermaid=client` (default): fenced ```` ```mermaid ```` blocks render in
+  the browser at view time from an embedded bundle. No `mmdc`, no
+  puppeteer, no on-disk cache interaction during render.
+- `--mermaid=static`: the pre-39 pipeline (mmdc + SVG cache). Byte
+  behavior unchanged; frozen. `--ignore-cache` applies only to this
+  mode; `--prune-cache` remains a maintenance tool in both.
+- Interactive zoom/pan (sandbox mode) is deferred: see
+  `docs/issues/44.md`.
