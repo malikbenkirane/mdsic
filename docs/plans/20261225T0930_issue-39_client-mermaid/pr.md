@@ -60,6 +60,14 @@ Verified before and after with headless-Chrome screenshots
 (labels absent then present) plus a DOM dump showing the staging divs
 gone.
 
+Acceptance dry-run (preparing the checklist surfaces) surfaced one more
+fix: with the shipped `data-color-mode="auto"` shell and a dark system
+preference, the Primer media-query CSS went dark while the bundle's
+theme stayed `default` (it only read the dark attribute). Theme
+selection now resolves light/dark/auto, with auto tracking
+`prefers-color-scheme` the same way the CSS does. Pinned light/dark
+harness screenshots of the fixture deck verify both palettes.
+
 ## Diagnostics
 
 On in-browser render failure the bundle hides the shell and inserts two
