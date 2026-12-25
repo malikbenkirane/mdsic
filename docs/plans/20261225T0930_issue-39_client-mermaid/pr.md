@@ -140,9 +140,8 @@ explicit flag. Anyone scripting around mmdc presence must pass
 
 ## Not in this PR
 
-- Zoom/pan sandbox mode (issue 44), headless parse pass +
-  `--mermaid-debug` (issue 58), cache-key versioning work (issue 45).
-- The remaining unfinalized acceptance item: link styling was verified
-  through the CSS path and the new fixture screenshot; the checklist
-  (`docs/issues/assets/39_checklist.md`) records it as the last box to
-  tick before issue 39 moves to `closed/`.
+All five acceptance items are verified and ticked
+(`docs/issues/assets/39_checklist.md`); issue 39 moves to
+`docs/issues/closed/` with this change. Deferred follow-ups stay
+tracked as issues: zoom/pan sandbox (issue 44), headless parse pass +
+`--mermaid-debug` (issue 58), cache-key versioning (issue 45).
