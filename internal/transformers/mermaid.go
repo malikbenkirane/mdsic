@@ -27,6 +27,13 @@ type Mermaid struct {
 // it before rendering (never with t.Parallel).
 var IgnoreCache bool
 
+// Client switches the transformer into client-side mode: no cache, no
+// mmdc, fenced mermaid blocks inline as escaped shells the bundle
+// renders at view time. Set from the binaries' --mermaid flag.
+// Shared process global like IgnoreCache; tests must not parallelize
+// across it.
+var Client = false
+
 // UserCacheDir resolves the cache location; binaries may point it at their
 // own seam so tests can inject directories.
 var UserCacheDir = mermaid.UserDir
@@ -114,6 +121,11 @@ func (m *Mermaid) render(code []byte, prepare change) {
 }
 
 func (m *Mermaid) Transform(doc *ast.Document, reader text.Reader, pc parser.Context) {
+
+	if Client {
+		m.transformClient(doc, reader)
+		return
+	}
 
 	var wg sync.WaitGroup
 
@@ -232,6 +244,48 @@ func (m *Mermaid) Transform(doc *ast.Document, reader text.Reader, pc parser.Con
 		fatal(infraErrs)
 	}
 
+}
+
+// transformClient replaces every fenced mermaid block with an escaped
+// div shell. No cache, no goroutines, no progress bar: the render work
+// happens in the browser at view time. Mutations still apply after the
+// walk completes — mutating the AST mid-walk is unsafe.
+func (m *Mermaid) transformClient(doc *ast.Document, reader text.Reader) {
+	var changes []*change
+	err := ast.Walk(doc, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
+		if !entering {
+			return ast.WalkContinue, nil
+		}
+		switch n := n.(type) {
+		case *ast.FencedCodeBlock:
+			if string(n.Language(reader.Source())) != "mermaid" {
+				return ast.WalkContinue, nil
+			}
+			shell := newMermaidDiv(n, reader)
+			if n.HasBlankPreviousLines() {
+				shell.SetBlankPreviousLines(true)
+			}
+			changes = append(changes, &change{
+				action:   setNewChild,
+				parent:   n.Parent(),
+				oldChild: n,
+				newChild: shell,
+			})
+		}
+		return ast.WalkContinue, nil
+	})
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return
+	}
+	for _, c := range changes {
+		switch c.action {
+		case insertAfter:
+			c.parent.InsertAfter(c.parent, c.oldChild, c.newChild)
+		default:
+			c.parent.ReplaceChild(c.parent, c.oldChild, c.newChild)
+		}
+	}
 }
 
 var fatal = func(errs []error) {
