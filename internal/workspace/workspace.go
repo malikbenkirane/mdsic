@@ -209,6 +209,16 @@ const PrimerVariables = `
 			.mermaid a {
 				color: var(--color-accent-fg);
 			}
+			.mermaid svg a,
+			.mermaid svg a span,
+			.mermaid svg a text {
+				/* svg anchors paint with fill, not color, and mermaid's
+				   own id-scoped rules set fill:#333; only !important
+				   wins there. Scoped under .mermaid so nothing else is
+				   affected. */
+				color: var(--color-accent-fg) !important;
+				fill: var(--color-accent-fg) !important;
+			}
 			.mermaid :focus-visible {
 				outline: 2px solid var(--color-accent-fg);
 			}`
