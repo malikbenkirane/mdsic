@@ -15,7 +15,7 @@ Mermaid code blocks are compiled to SVG via the external `mmdc` CLI and included
 - Build: `go build ./...` (three binaries: `cmd/mdsic`, `cmd/mdsic-issues`, `cmd/mdsic-reflow`)
 - Test all: `go test ./...` — every package has tests except `style/`
 - Vet: `go vet ./...` (clean)
-- Lint: `golangci-lint run ./...` — no config file, defaults apply. Exactly one known, accepted warning: QF1012 at `internal/workspace/workspace.go:73` (`WriteString(fmt.Sprintf(...))` vs `fmt.Fprintf`).
+- Lint: `golangci-lint run ./...` — no config file, defaults apply. Two known, accepted warnings: QF1012 at `internal/workspace/workspace.go:74` and `:128` (`WriteString(fmt.Sprintf(...))` vs `fmt.Fprintf`, one per shell writer).
 - Run main CLI: `go run ./cmd/mdsic < doc.md` (macOS-only in practice — shells out to `open`). With stdin attached to a terminal, batch mode over the cwd.
 - Run issues CLI: `go run ./cmd/mdsic-issues` from the repo root (renders `docs/issues/`).
 - Run reflow CLI: `cat doc.md | go run ./cmd/mdsic-reflow` — errors to stderr with exit 1; stdout only.

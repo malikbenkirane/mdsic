@@ -99,7 +99,7 @@ func TestStyleStringsMatchOnDisk(t *testing.T) {
 
 func TestRenderFileClientShell(t *testing.T) {
 	tmp, err := TempWorkspace()
-	t.Cleanup(func() { os.Chdir("/") })
+	t.Cleanup(func() { _ = os.Chdir("/") })
 	if err != nil {
 		t.Fatal(err)
 	}
