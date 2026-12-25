@@ -7,7 +7,6 @@
 
 import mermaid from "mermaid";
 import dompurify from "dompurify";
-// eslint-disable-next-line no-unused-vars -- bundled here so the helpers ship with the IIFE.
 import { failuresText } from "./entry.mjs";
 
 function mermaidConfig() {
@@ -36,7 +35,21 @@ function failuresNear(node, lines, message) {
   node.after(fence(numbered), fence(message));
 }
 
-mermaid.initialize(mermaidConfig());
+// DOMPurify strips HTML content inside <foreignObject> (mermaid node
+// labels) unless foreignObject is both an allowed tag and a declared
+// HTML integration point. Key is lowercase because DOMPurify matches
+// the lowercased parent tag name.
+const SANITIZE_CONFIG = {
+  ADD_TAGS: ["foreignObject"],
+  HTML_INTEGRATION_POINTS: { foreignobject: true },
+};
+
+function dropRenderStaging() {
+  // mermaid.render leaves its #dmermaid-N staging divs in the document,
+  // still carrying the raw, unsanitized SVG. Nothing should read them;
+  // remove them once every shell is done.
+  document.querySelectorAll("div[id^='dmermaid-']").forEach((n) => n.remove());
+}
 
 async function renderAll() {
   const shells = document.querySelectorAll("div.mermaid");
@@ -58,8 +71,11 @@ async function renderAll() {
       );
       continue;
     }
-    shell.innerHTML = dompurify.sanitize(svg);
+    shell.innerHTML = dompurify.sanitize(svg, SANITIZE_CONFIG);
   }
+  dropRenderStaging();
 }
+
+mermaid.initialize(mermaidConfig());
 
 renderAll();
