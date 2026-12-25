@@ -4,7 +4,7 @@
 
 Sub-plans (execution order):
 
-- [ ] 01-bundle — esbuild IIFE build recipe, embed under `style/`, workspace copy
+- [x] 01-bundle — esbuild IIFE build recipe, embed under `style/`, workspace copy
 - [ ] 02-transformers — client-mode mermaid transformer; static path frozen behind mode
 - [ ] 03-binaries — `--mermaid=client|static` flag in `mdsic` and `mdsic-issues`; pre-flight and bar behavior
 - [ ] 04-shell-theme — `data-color-mode="auto"` shell markup + hand-minimalized Primer light/dark variables
