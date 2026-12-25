@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/malikbenkirane/mdsic/style"
 	"github.com/yuin/goldmark"
 	"github.com/yuin/goldmark/text"
 )
@@ -62,6 +63,37 @@ func TestRenderFileWritesShellAndBody(t *testing.T) {
 	}
 	if !strings.Contains(s, "body") {
 		t.Fatalf("rendered markdown body missing:\n%s", s)
+	}
+}
+
+func TestCopyStyleCarriesBundle(t *testing.T) {
+	tmp := t.TempDir()
+	if err := CopyStyle(tmp); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{StyleRef, BundleRef} {
+		if _, err := os.Stat(filepath.Join(tmp, name)); err != nil {
+			t.Fatalf("%s not copied into workspace: %v", name, err)
+		}
+	}
+}
+
+func TestStyleStringsMatchOnDisk(t *testing.T) {
+	tmp := t.TempDir()
+	if err := CopyStyle(tmp); err != nil {
+		t.Fatal(err)
+	}
+	for _, pair := range []struct{ name, want string }{
+		{StyleRef, style.Github},
+		{BundleRef, style.Mermaid},
+	} {
+		got, err := os.ReadFile(filepath.Join(tmp, pair.name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if string(got) != pair.want {
+			t.Fatalf("%s does not byte-match style embed", pair.name)
+		}
 	}
 }
 
