@@ -20,6 +20,7 @@ var (
 	vcs               string
 	issuesIgnoreCache bool
 	issuesPruneCache  bool
+	issuesMermaidMode = "client"
 	cacheDirFn        = mermaid.UserDir
 )
 
@@ -123,8 +124,25 @@ func defaultTitle(rootPath string) string {
 	return filepath.Base(filepath.Dir(rootPath)) + "/" + filepath.Base(rootPath) + " Issues"
 }
 
-func newCmd() *cobra.Command {
-	cmd := &cobra.Command{
+// issuesMermaidPipeline validates the --mermaid enum at the flag layer.
+type issuesMermaidPipeline struct{ s *string }
+
+func (m issuesMermaidPipeline) String() string {
+	if *m.s == "" {
+		return "client"
+	}
+	return *m.s
+}
+func (m issuesMermaidPipeline) Type() string { return "pipeline" }
+func (m issuesMermaidPipeline) Set(v string) error {
+	if v != "client" && v != "static" {
+		return fmt.Errorf("invalid argument %q: allowed values are client, static", v)
+	}
+	*m.s = v
+	return nil
+}
+
+func newCmd() *cobra.Command {	cmd := &cobra.Command{
 		Use:  "mdsic-issues [Title]",
 		Long: "Render docs/issues and docs/issues/closed into one GitHub-styled landing page with flat per-issue pages.",
 		Args: cobra.ArbitraryArgs,
@@ -141,6 +159,7 @@ func newCmd() *cobra.Command {
 				fmt.Printf("removed %d cache entries (%d bytes)\n", n, size)
 				return nil
 			}
+			transformers.Client = issuesMermaidMode == "client"
 			transformers.IgnoreCache = issuesIgnoreCache
 			transformers.UserCacheDir = cacheDirFn
 
@@ -156,6 +175,8 @@ func newCmd() *cobra.Command {
 		},
 	}
 	cmd.Flags().StringVar(&vcs, "vcs", "auto", "repo marker preference: auto (jj first, then git), jj, git")
+	cmd.Flags().Var(issuesMermaidPipeline{&issuesMermaidMode}, "mermaid", "mermaid pipeline: client (default, in-browser) | static (frozen mmdc pipeline)")
+	_ = cmd.RegisterFlagCompletionFunc("mermaid", cobra.FixedCompletions([]string{"client", "static"}, cobra.ShellCompDirectiveNoFileComp))
 	cmd.Flags().BoolVar(&issuesIgnoreCache, "ignore-cache", false, "render without reading or writing the mermaid SVG cache")
 	cmd.Flags().BoolVar(&issuesPruneCache, "prune-cache", false, "delete all cached mermaid SVGs, print what was freed, then exit")
 	return cmd
