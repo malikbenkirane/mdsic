@@ -48,7 +48,7 @@ printf '<svg xmlns="x"/>\n'
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	run := exec.CommandContext(ctx, bin)
+	run := exec.CommandContext(ctx, bin, "--mermaid=static")
 	run.Stdin = f
 
 	var errBuf strings.Builder

@@ -90,7 +90,7 @@ func TestEndToEndCacheAndFlags(t *testing.T) {
 			t.Fatal(err)
 		}
 		cmd := newCmd()
-		cmd.SetArgs(append([]string{"rendered html title"}, flags...))
+		cmd.SetArgs(append([]string{"--mermaid=static"}, flags...))
 		if err := cmd.Execute(); err != nil {
 			t.Fatalf("run %v: %v", flags, err)
 		}
