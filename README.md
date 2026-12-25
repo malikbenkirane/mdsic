@@ -92,3 +92,17 @@ document.
   mode; `--prune-cache` remains a maintenance tool in both.
 - Interactive zoom/pan (sandbox mode) is deferred: see
   `docs/issues/44.md`.
+
+### Rebuilding the mermaid bundle
+
+The embedded browser bundle dist is committed, so installing/running
+`mdsic` never needs node or npm. To change renderer versions (manual pin
+bumps only, no CDN):
+
+```sh
+cd style/bundle
+npm ci
+npm run build
+```
+
+See `style/bundle/README.md` for the full recipe and version pins.
