@@ -7,6 +7,8 @@
 
 import mermaid from "mermaid";
 import dompurify from "dompurify";
+// eslint-disable-next-line no-unused-vars -- bundled here so the helpers ship with the IIFE.
+import { failuresText } from "./entry.mjs";
 
 function mermaidConfig() {
   const dark = document.documentElement
@@ -30,6 +32,7 @@ function failuresNear(node, lines, message) {
     pre.appendChild(code);
     return pre;
   };
+  const numbered = failuresText(lines).text;
   node.after(fence(numbered), fence(message));
 }
 
