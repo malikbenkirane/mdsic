@@ -69,7 +69,12 @@ func build(rootPath string, titleArgs []string, show func(page string) error) (s
 			doc := md.Parser().Parse(text.NewReader(source))
 			name := fmt.Sprintf("%d.html", row.Number)
 			pageTitle := issuePageTitle(row.Number, title)
-			if err := workspace.RenderFile(name, pageTitle, md, source, doc); err != nil {
+			if transformers.Client {
+				if err := workspace.RenderFileClient(name, pageTitle, md, source, doc); err != nil {
+					fmt.Fprintln(os.Stderr, err)
+					continue
+				}
+			} else if err := workspace.RenderFile(name, pageTitle, md, source, doc); err != nil {
 				fmt.Fprintln(os.Stderr, err)
 				continue
 			}
