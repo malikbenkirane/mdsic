@@ -9,13 +9,23 @@ import mermaid from "mermaid";
 import dompurify from "dompurify";
 import { failuresText } from "./entry.mjs";
 
+function prefersDark() {
+  // data-color-mode=auto must track the system preference the same way
+  // the Primer media-query CSS does, or the mermaid theme and the page
+  // palette disagree in dark system mode.
+  const mode = document.documentElement.getAttribute("data-color-mode");
+  if (mode === "light") return false;
+  if (mode === "dark" || mode === null) {
+    return document.documentElement.matches("[data-color-mode=dark]");
+  }
+  return window.matchMedia("(prefers-color-scheme: dark)").matches;
+}
+
 function mermaidConfig() {
-  const dark = document.documentElement
-    .matches("[data-color-mode=dark]");
   return {
     startOnLoad: false,
     securityLevel: "strict",
-    theme: dark ? "dark" : "default",
+    theme: prefersDark() ? "dark" : "default",
   };
 }
 
