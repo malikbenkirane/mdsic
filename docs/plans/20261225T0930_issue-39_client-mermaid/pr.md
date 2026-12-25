@@ -1,4 +1,4 @@
-# PR notes — issue 39 (client-side mermaid rendering)
+# Client-side mermaid rendering: embedded bundle, --mermaid flag, GitHub-like shell (issue 39)
 
 ## What
 
