@@ -73,8 +73,63 @@ func convert(t *testing.T, src string) string {
 	return buf.String()
 }
 
-func TestMixedDiagamsRender(t *testing.T) {
-	html := convert(t, "before\n\n```mermaid\nFAIL: bad\n```\n\n```mermaid\ngraph TD; A-->B\n```\n\nafter\n")
+func TestClientModeSkipsCacheAndInlinesShell(t *testing.T) {
+	t.Setenv("PATH", "/nonexistent")
+	chdirTemp(t)
+	saved := Client
+	Client = true
+	t.Cleanup(func() { Client = saved })
+	boom := func() (*mermaid.Cache, error) {
+		t.Fatal("client mode must not touch the cache")
+		return nil, nil
+	}
+	savedCache := defaultCacheFn
+	defaultCacheFn = boom
+	t.Cleanup(func() { defaultCacheFn = savedCache })
+
+	source := "```mermaid\ngraph TD\nA-->B\n```\n"
+	got := convertClient(t, source)
+	want := "<div class=\"mermaid\">graph TD\nA--&gt;B</div>\n"
+	if !strings.Contains(got, want) {
+		t.Fatalf("client output:\n%s\nwant line:\n%s", got, want)
+	}
+}
+
+func TestClientModeSurvivesWithNoMmdc(t *testing.T) {
+	// the whole point: broken PATH must not run the pre-flight or spawn
+	// mmdc in client mode.
+	t.Setenv("PATH", t.TempDir())
+	chdirTemp(t)
+	saved := Client
+	Client = true
+	t.Cleanup(func() { Client = saved })
+
+	got := convertClient(t, "```mermaid\ngraph TD\nA-->B\n```\n")
+	if !strings.Contains(got, "<div class=\"mermaid\">graph TD") {
+		t.Fatalf("client shell missing despite missing mmdc: %q", got)
+	}
+}
+
+func convertClient(t *testing.T, src string) string {
+	t.Helper()
+	chdirTemp(t)
+	md := goldmark.New(goldmark.WithRendererOptions(
+		renderer.WithNodeRenderers(util.PrioritizedValue{
+			Value: MermaidDivRenderer{},
+		}),
+	), goldmark.WithParserOptions(
+		parser.WithASTTransformers(util.PrioritizedValue{
+			Value: &Mermaid{},
+		}),
+	))
+	var buf bytes.Buffer
+	if err := md.Convert([]byte(src), &buf); err != nil {
+		t.Fatal(err)
+	}
+	return buf.String()
+}
+
+func TestMixedDiagamsRender(t *testing.T) {	html := convert(t, "before\n\n```mermaid\nFAIL: bad\n```\n\n```mermaid\ngraph TD; A-->B\n```\n\nafter\n")
 	if !strings.Contains(html, "FAIL: bad") {
 		t.Fatalf("failed fence dropped:\n%s", html)
 	}

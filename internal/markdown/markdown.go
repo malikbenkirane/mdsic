@@ -17,9 +17,14 @@ import (
 func New() goldmark.Markdown {
 	return goldmark.New(
 		goldmark.WithRendererOptions(
-			renderer.WithNodeRenderers(util.PrioritizedValue{
-				Value: transformers.CodeLiteralRenderer{},
-			}),
+			renderer.WithNodeRenderers(
+				util.PrioritizedValue{
+					Value: transformers.CodeLiteralRenderer{},
+				},
+				util.PrioritizedValue{
+					Value: transformers.MermaidDivRenderer{},
+				},
+			),
 		),
 		goldmark.WithParserOptions(
 			parser.WithASTTransformers(util.PrioritizedValue{
@@ -40,9 +45,14 @@ func New() goldmark.Markdown {
 func NewIssues(index *issues.Index, source string, warnings *[]issues.Warning) goldmark.Markdown {
 	return goldmark.New(
 		goldmark.WithRendererOptions(
-			renderer.WithNodeRenderers(util.PrioritizedValue{
-				Value: transformers.CodeLiteralRenderer{},
-			}),
+			renderer.WithNodeRenderers(
+				util.PrioritizedValue{
+					Value: transformers.CodeLiteralRenderer{},
+				},
+				util.PrioritizedValue{
+					Value: transformers.MermaidDivRenderer{},
+				},
+			),
 		),
 		goldmark.WithParserOptions(
 			parser.WithASTTransformers(
