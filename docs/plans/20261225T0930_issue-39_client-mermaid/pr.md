@@ -46,6 +46,18 @@ Numbering is locked by build-time node tests
 (`node --test style/bundle/entry.test.mjs`). Per-shell loop continues on
 failure so later diagrams still render.
 
+Rendering feedback tracked as issue 40 surfaced and fixed here: with
+DOMPurify's default config, flowchart node labels inside
+`<foreignObject>` were stripped (empty boxes) because DOMPurify only
+allows HTML inside SVG under declared integration points, defaulting to
+`annotation-xml`. The bundle's sanitize call now declares
+`foreignObject` as an HTML integration point (lowercase key, matching
+DOMPurify's parent-tag lookup). A second finding fixed in the same
+pass: `mermaid.render` leaves a `#dmermaid-N` staging div in the
+document still carrying the raw unsanitized SVG; the bundle removes
+those after the render loop. Both facets were verified via
+headless-Chrome screenshot before and after.
+
 ## Bundle build mechanics
 
 - Source lives in `style/bundle/` (`entry.js`, `entry.mjs`,
