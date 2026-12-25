@@ -1,12 +1,14 @@
 package main
 
 import (
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/malikbenkirane/mdsic/internal/markdown"
+	"github.com/malikbenkirane/mdsic/internal/transformers"
 )
 
 func TestHasMermaid(t *testing.T) {
@@ -80,6 +82,75 @@ func TestDocTitle(t *testing.T) {
 				t.Fatalf("unexpected title:\ngot %q\nexp %q", got, test.want)
 			}
 		})
+	}
+}
+
+func resetMermaidMode(t *testing.T) {
+	t.Helper()
+	prevMode := mermaidMode
+	mermaidMode = "client"
+	transformers.Client = false
+	t.Cleanup(func() {
+		mermaidMode = prevMode
+		transformers.Client = false
+	})
+}
+
+func TestMermaidFlagDefaultsClient(t *testing.T) {
+	resetMermaidMode(t)
+	t.Setenv("MDSIC_NO_OPEN", "1")
+	stdin = os.Stdin
+	cmd := newCmd()
+	cmd.SetArgs([]string{})
+	cmd.SetOut(io.Discard)
+	cmd.SetErr(io.Discard)
+	if err := cmd.Execute(); err != nil {
+		t.Fatal(err)
+	}
+	if !transformers.Client {
+		t.Fatal("default must be client mode; transformers.Client stayed false")
+	}
+}
+
+func TestMermaidFlagStaticSwitchesMode(t *testing.T) {
+	resetMermaidMode(t)
+	t.Setenv("MDSIC_NO_OPEN", "1")
+	stdin = os.Stdin
+	cmd := newCmd()
+	cmd.SetArgs([]string{"--mermaid=static"})
+	cmd.SetOut(io.Discard)
+	cmd.SetErr(io.Discard)
+	if err := cmd.Execute(); err != nil {
+		t.Fatal(err)
+	}
+	if transformers.Client {
+		t.Fatal("--mermaid=static must clear transformers.Client")
+	}
+}
+
+func TestMermaidFlagRejectsUnknownValue(t *testing.T) {
+	resetMermaidMode(t)
+	cmd := newCmd()
+	cmd.SetArgs([]string{"--mermaid=sandbox"})
+	cmd.SetOut(io.Discard)
+	cmd.SetErr(io.Discard)
+	err := cmd.Execute()
+	if err == nil || !strings.Contains(err.Error(), "invalid argument") {
+		t.Fatalf("unknown value must exit via cobra flag validation, got %v", err)
+	}
+}
+
+func TestClientModeSkipsMmdcPreflight(t *testing.T) {
+	resetMermaidMode(t)
+	t.Setenv("PATH", "/nonexistent")
+	transformers.Client = true
+	source := []byte("```mermaid\ngraph TD\n```\n")
+	if err := checkMmdc(source); err != nil {
+		t.Fatalf("client mode must not pre-flight mmdc: %v", err)
+	}
+	transformers.Client = false
+	if err := checkMmdc(source); err == nil {
+		t.Fatal("static mode must still pre-flight mmdc")
 	}
 }
 

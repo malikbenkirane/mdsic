@@ -25,11 +25,31 @@ import (
 var (
 	ignoreCache bool
 	pruneCache  bool
+	mermaidMode = "client"
 	cacheDirFn  = mermaid.UserDir
 	stdin       *os.File = os.Stdin
 )
 
 func cacheDir() (string, error) { return cacheDirFn() }
+
+// mermaidPipeline validates the --mermaid enum at the flag layer so
+// cobra rejects unknown values before any rendering state changes.
+type mermaidPipeline struct{ s *string }
+
+func (m mermaidPipeline) String() string {
+	if *m.s == "" {
+		return "client"
+	}
+	return *m.s
+}
+func (m mermaidPipeline) Type() string { return "pipeline" }
+func (m mermaidPipeline) Set(v string) error {
+	if v != "client" && v != "static" {
+		return fmt.Errorf("invalid argument %q: allowed values are client, static", v)
+	}
+	*m.s = v
+	return nil
+}
 
 func titleFromArgs(args []string) string {
 	return strings.Join(args, " ")
@@ -96,8 +116,10 @@ func runDir(title string) error {
 		return nil
 	}
 
-	if err := checkMmdcBatch(); err != nil {
-		return err
+	if !transformers.Client {
+		if err := checkMmdcBatch(); err != nil {
+			return err
+		}
 	}
 
 	slices.SortStableFunc(files, natural.Compare)
@@ -154,6 +176,9 @@ func hasMermaid(source []byte) bool {
 }
 
 func checkMmdc(source []byte) error {
+	if transformers.Client {
+		return nil
+	}
 	if !hasMermaid(source) {
 		return nil
 	}
@@ -164,6 +189,9 @@ func checkMmdc(source []byte) error {
 }
 
 func checkMmdcBatch() error {
+	if transformers.Client {
+		return nil
+	}
 	if _, err := exec.LookPath("mmdc"); err != nil {
 		return fmt.Errorf("mdsic: mmdc not found on PATH; directory markdown may contain mermaid blocks that require it")
 	}
@@ -252,12 +280,15 @@ without using it.`,
 				fmt.Printf("removed %d cache entries (%d bytes)\n", n, size)
 				return nil
 			}
+			transformers.Client = mermaidMode == "client"
 			transformers.IgnoreCache = ignoreCache
 			transformers.UserCacheDir = cacheDirFn
 			return run(titleFromArgs(cmd.Flags().Args()))
 		},
 	}
-	cmd.Flags().BoolVar(&ignoreCache, "ignore-cache", false, "render without reading or writing the mermaid SVG cache")
+	cmd.Flags().Var(mermaidPipeline{&mermaidMode}, "mermaid", "mermaid pipeline: client (default, in-browser) | static (frozen mmdc pipeline)")
+	_ = cmd.RegisterFlagCompletionFunc("mermaid", cobra.FixedCompletions([]string{"client", "static"}, cobra.ShellCompDirectiveNoFileComp))
+	cmd.Flags().BoolVar(&ignoreCache, "ignore-cache", false, "render without reading or writing the mermaid SVG cache (static mode only)")
 	cmd.Flags().BoolVar(&pruneCache, "prune-cache", false, "delete all cached mermaid SVGs, print what was freed, then exit")
 	return cmd
 }
