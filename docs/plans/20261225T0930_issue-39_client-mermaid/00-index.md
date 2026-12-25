@@ -5,7 +5,7 @@
 Sub-plans (execution order):
 
 - [x] 01-bundle — esbuild IIFE build recipe, embed under `style/`, workspace copy
-- [ ] 02-transformers — client-mode mermaid transformer; static path frozen behind mode
+- [x] 02-transformers — client-mode mermaid transformer; static path frozen behind mode
 - [ ] 03-binaries — `--mermaid=client|static` flag in `mdsic` and `mdsic-issues`; pre-flight and bar behavior
 - [ ] 04-shell-theme — `data-color-mode="auto"` shell markup + hand-minimalized Primer light/dark variables
 - [ ] 05-fail-fence-and-acceptance — in-page fail-fence render flow, fixture deck, acceptance recipe
