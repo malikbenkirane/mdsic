@@ -97,6 +97,34 @@ func TestStyleStringsMatchOnDisk(t *testing.T) {
 	}
 }
 
+func TestRenderFileClientShell(t *testing.T) {
+	tmp, err := TempWorkspace()
+	t.Cleanup(func() { os.Chdir("/") })
+	if err != nil {
+		t.Fatal(err)
+	}
+	md := goldmark.New()
+	source := []byte("# hi\n")
+	doc := md.Parser().Parse(text.NewReader(source))
+	if err := RenderFileClient("out.html", "test title", md, source, doc); err != nil {
+		t.Fatal(err)
+	}
+	got, err := os.ReadFile(filepath.Join(tmp, "out.html"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	html := string(got)
+	for _, want := range []string{
+		`data-color-mode="auto"`,
+		`<script defer src="` + BundleRef,
+		"prefers-color-scheme: dark",
+	} {
+		if !strings.Contains(html, want) {
+			t.Fatalf("client shell missing %q:\n%s", want, html)
+		}
+	}
+}
+
 func TestPageTitle(t *testing.T) {
 	cases := []struct {
 		name string

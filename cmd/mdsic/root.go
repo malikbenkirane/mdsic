@@ -91,7 +91,11 @@ func run(title string) error {
 
 	const dst = "rendered.html"
 
-	if err := workspace.RenderFile(dst, title, md, source, doc); err != nil {
+	if transformers.Client {
+		if err := workspace.RenderFileClient(dst, title, md, source, doc); err != nil {
+			return err
+		}
+	} else if err := workspace.RenderFile(dst, title, md, source, doc); err != nil {
 		return err
 	}
 
@@ -147,7 +151,12 @@ func runDir(title string) error {
 		md := markdown.New()
 		doc := md.Parser().Parse(text.NewReader(source))
 
-		if err := workspace.RenderFile(base+".html", workspace.PageTitle(base, title), md, source, doc); err != nil {
+		if transformers.Client {
+			if err := workspace.RenderFileClient(base+".html", workspace.PageTitle(base, title), md, source, doc); err != nil {
+				fmt.Fprintln(os.Stderr, err)
+				continue
+			}
+		} else if err := workspace.RenderFile(base+".html", workspace.PageTitle(base, title), md, source, doc); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			continue
 		}
