@@ -16,6 +16,7 @@ import (
 
 const (
 	StyleRef          = "github-markdown.css"
+	BundleRef         = "mermaid-bundle-12.3.0.js"
 	PaddingHorizontal = "6.47rem"
 	PaddingVertical   = "4rem"
 )
@@ -44,18 +45,22 @@ func TempWorkspace() (string, error) {
 }
 
 func CopyStyle(to string) (err error) {
-	dst, err := os.Create(filepath.Join(to, StyleRef))
-	if err != nil {
-		return err
+	pairs := []struct{ name, content string }{
+		{StyleRef, style.Github},
+		{BundleRef, style.Mermaid},
 	}
-	defer func() {
-		err = errors.Join(err, dst.Close())
-	}()
-
-	if _, err = io.Copy(dst, strings.NewReader(style.Github)); err != nil {
-		return err
+	for _, pair := range pairs {
+		dst, err := os.Create(filepath.Join(to, pair.name))
+		if err != nil {
+			return err
+		}
+		if _, err = io.Copy(dst, strings.NewReader(pair.content)); err != nil {
+			return errors.Join(err, dst.Close())
+		}
+		if err = dst.Close(); err != nil {
+			return err
+		}
 	}
-
 	return nil
 }
 
