@@ -68,6 +68,19 @@ selection now resolves light/dark/auto, with auto tracking
 `prefers-color-scheme` the same way the CSS does. Pinned light/dark
 harness screenshots of the fixture deck verify both palettes.
 
+The manual acceptance run against the fixture deck surfaced a further
+pair of fixes:
+
+1. A link-bearing fixture was added to the deck (two flowchart nodes
+   with `click … href` targets); anchors survive sanitization as
+   `xlink:href` elements.
+2. Linked-node text rendered in the body color: svg anchors paint text
+   via `fill`, and the HTML label spans are governed by mermaid's
+   id-scoped `#mermaid-N span` rules, which beat the `.mermaid a`
+   class rule on specificity. The shell CSS now asserts `color` and
+   `fill` with `!important`, scoped to anchors under `.mermaid` only.
+   Accent color confirmed via headless-Chrome screenshot.
+
 ## Diagnostics
 
 On in-browser render failure the bundle hides the shell and inserts two
@@ -117,7 +130,8 @@ explicit flag. Anyone scripting around mmdc presence must pass
   rejected.
 - node tests: `N| line` fence numbering.
 - manual visual regression: the headless-Chrome screenshots recorded in
-  this document prove labels survived the sanitize fix; an automated
+  this document (labels, both palettes, accent link color, fail-fence
+  rendering) front the browser-facing assertions; an automated
   DOM-level test needs the issue 58 headless harness (node + jsdom),
   out of scope here.
 - Gate: `go build ./...`, `go test ./...`, `go vet ./...` clean;
@@ -126,9 +140,9 @@ explicit flag. Anyone scripting around mmdc presence must pass
 
 ## Not in this PR
 
-- Manual acceptance checklist (browser, side-by-side vs
-  `docs/issues/assets/39_issue.html`, using
-  `docs/issues/assets/39_fixtures.md`) — issue 39 stays open until
-  signed off; the issue file is NOT moved to `closed/` here.
 - Zoom/pan sandbox mode (issue 44), headless parse pass +
   `--mermaid-debug` (issue 58), cache-key versioning work (issue 45).
+- The remaining unfinalized acceptance item: link styling was verified
+  through the CSS path and the new fixture screenshot; the checklist
+  (`docs/issues/assets/39_checklist.md`) records it as the last box to
+  tick before issue 39 moves to `closed/`.
