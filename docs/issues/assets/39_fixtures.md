@@ -33,6 +33,17 @@ sequenceDiagram
     S-->>U: reply
 ```
 
+## links (styling/focus-visible path)
+
+```mermaid
+graph TD
+    Login[Shell writer]
+    Server[Server]
+    Login --> Server
+    click Login href "https://github.com/" "Open GitHub"
+    click Server href "https://example.com/" "Open example"
+```
+
 ## intentionally broken (fail-fence path)
 
 ```mermaid
