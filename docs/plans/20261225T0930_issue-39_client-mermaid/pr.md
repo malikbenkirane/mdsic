@@ -1,4 +1,4 @@
-# Client-side mermaid rendering: embedded bundle, --mermaid flag, GitHub-like shell (issue 39)
+# Client-side mermaid rendering: embedded bundle, --mermaid flag, GitHub-like shell (issue 39, fixes issues 40 label report)
 
 ## What
 
@@ -6,10 +6,13 @@ Mermaid fences no longer shell out to `mmdc` (headless Chrome) by default.
 Both binaries now ship an embedded browser bundle
 (mermaid@12.3.0 + dompurify@3.5.0, one classic-script IIFE) and inline
 fenced ```` ```mermaid ```` blocks as `<div class="mermaid">…escaped
-source…</div>` shells that render at view time — the way GitHub does it.
+source…</div>` shells that render at view time, the way GitHub does it.
 The pre-39 pipeline is frozen behind `--mermaid=static`, byte-identical
 to today. Upgrading pins is a manual rebuild; no CDN, works under
 `file://`.
+
+Includes the issue 40 fix: node labels survive DOMPurify and are visible
+(flowcharts rendered with empty boxes before it).
 
 Plan: `docs/plans/20261225T0930_issue-39_client-mermaid/` (five sub-plans,
 all executed; deviations in `deviations.md`).
@@ -30,12 +33,32 @@ all executed; deviations in `deviations.md`).
 
 The goldmark transformer gains a `transformers.Client` global (same
 spirit as `IgnoreCache`). In client mode every mermaid fence is replaced
-after the walk with a `mermaidDiv` node rendered as an escaped div —
+after the walk with a `mermaidDiv` node rendered as an escaped div;
 mutation still happens post-walk, so the AST stays safe. No goroutines,
 cache, or progress bar are touched. `RenderFile` is untouched;
 a separate `workspace.RenderFileClient` writes the extended shell
 (double `</body></html>` quirk preserved), and both binaries switch
 writers on the mode.
+
+## Labels and sanitization (issue 40)
+
+First real-render feedback (issue 40): flowcharts painted boxes with no
+labels. Two findings, both fixed in `style/bundle/entry.js`:
+
+1. DOMPurify strips HTML content inside `<foreignObject>` (mermaid node
+   labels) unless the tag is both allowed and declared as an HTML
+   integration point, and its default integration points only cover
+   `annotation-xml`. The sanitize call now passes
+   `{ ADD_TAGS: ["foreignObject"], HTML_INTEGRATION_POINTS:
+   { foreignobject: true } }`; the key must be lowercase because
+   DOMPurify looks up the lowercased parent tag name.
+2. `mermaid.render` leaves a `#dmermaid-N` staging div in the document
+   that still carries the raw, unsanitized SVG; the bundle removes all
+   staging divs after the render loop.
+
+Verified before and after with headless-Chrome screenshots
+(labels absent then present) plus a DOM dump showing the staging divs
+gone.
 
 ## Diagnostics
 
@@ -45,18 +68,6 @@ plus the mermaid error — matching static mode's established shape.
 Numbering is locked by build-time node tests
 (`node --test style/bundle/entry.test.mjs`). Per-shell loop continues on
 failure so later diagrams still render.
-
-Rendering feedback tracked as issue 40 surfaced and fixed here: with
-DOMPurify's default config, flowchart node labels inside
-`<foreignObject>` were stripped (empty boxes) because DOMPurify only
-allows HTML inside SVG under declared integration points, defaulting to
-`annotation-xml`. The bundle's sanitize call now declares
-`foreignObject` as an HTML integration point (lowercase key, matching
-DOMPurify's parent-tag lookup). A second finding fixed in the same
-pass: `mermaid.render` leaves a `#dmermaid-N` staging div in the
-document still carrying the raw unsanitized SVG; the bundle removes
-those after the render loop. Both facets were verified via
-headless-Chrome screenshot before and after.
 
 ## Bundle build mechanics
 
@@ -97,6 +108,10 @@ explicit flag. Anyone scripting around mmdc presence must pass
 - `cmd/mdsic-issues`: default client, static switch, invalid value
   rejected.
 - node tests: `N| line` fence numbering.
+- manual visual regression: the headless-Chrome screenshots recorded in
+  this document prove labels survived the sanitize fix; an automated
+  DOM-level test needs the issue 58 headless harness (node + jsdom),
+  out of scope here.
 - Gate: `go build ./...`, `go test ./...`, `go vet ./...` clean;
   `golangci-lint` shows only the two accepted QF1012 warnings (one per
   shell writer, noted in AGENTS.md).
