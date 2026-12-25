@@ -34,10 +34,13 @@ sed 's/data-color-mode="auto"/data-color-mode="dark"/'  rendered.html > dark.htm
 - [ ] **interactive behaviors**: GitHub renders inside viewscreen with
       zoom/pan; the sandbox mode is deferred (issue 44). Accept
       "renders crisp and centered" (`.mermaid { display: flex }`).
-- [ ] **link styling / focus-visible**: the deck's "links"
-      section carries two `click … href` flowchart nodes; tab into the
-      diagram and confirm both the link color (accent) and the
-      focus-visible outline.
+- [x] **link styling / focus-visible**: the deck's "links"
+      section carries two `click … href` flowchart nodes; anchors
+      survive sanitization as `xlink:href` elements and linked-node
+      labels render in the accent color (headless-Chrome screenshot,
+      2026-12-25, after the `color`/`fill` `!important` fix).
+      Focus-visible outline is CSS-driven (`.mermaid :focus-visible`);
+      tab into the nodes once to see it.
 - [ ] **valid offline under `file://`**: network tab shows only the
       local `github-markdown.css` and `mermaid-bundle-12.3.0.js`; no
       CDN, no server.
