@@ -1,5 +1,17 @@
 # Deviations from the plan (20261225T0930_issue-39_client-mermaid)
 
+## 02-transformers
+
+- **`mermaidDiv` carries the fence text in a `source` field**: goldmark
+  line segments resolve against the render-time buffer, so the plan's
+  `Lines().Append([]byte)` sketch does not compile (segments need
+  offsets, and render sources differ across calls). Same spirit as
+  `codeLiteral`. Golden output `<div class="mermaid">…</div>` is
+  unchanged.
+- **test helpers follow local style**: no `renderExactly` /
+  `ResetClientTestState` in the file; tests use the file's existing
+  `chdirTemp` + save/restore-cleanup pattern instead.
+
 ## 01-bundle
 
 - **bundle imports instead of `window.__mdsic*` globals**: the plan's
